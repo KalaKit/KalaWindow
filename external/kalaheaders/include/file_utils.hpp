@@ -2606,14 +2606,16 @@ namespace KalaHeaders::KalaFile
 		return result;
 	}
 	
-	//Write any little endian signed or unsigned integer to a binary vector, returns false on failure
+	//Write any little endian signed or unsigned integer to a binary vector, returns false on failure,
+	//set allowResize to false if you want to enforce fixed size
 	template<typename T>
 		requires(is_integral_v<T> && !is_same_v<T, bool>)
 	KNODISCARD
 	inline constexpr bool WriteInt(
 		vector<u8>& data,
 		size_t offset,
-		T value)
+		T value,
+		bool allowResize = true)
 	{
 		using U = make_unsigned_t<T>;
 
@@ -2622,6 +2624,12 @@ namespace KalaHeaders::KalaFile
 
 		if (offset == scast<size_t>(-1))
 		{
+			if (!allowResize
+				|| byteCount > data.max_size() - data.size())
+			{
+				return false;
+			}
+
 			for (size_t i = 0; i < byteCount; i++)
 			{
 				data.push_back(scast<u8>(bits >> (i * 8)));
@@ -2638,6 +2646,8 @@ namespace KalaHeaders::KalaFile
 		if (offset > data.size()
 			|| byteCount > data.size() - offset)
 		{
+			if (!allowResize) return false;
+
 			data.resize(offset + byteCount);
 		}
 

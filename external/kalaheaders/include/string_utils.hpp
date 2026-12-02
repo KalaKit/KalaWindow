@@ -43,6 +43,8 @@ namespace KalaHeaders::KalaString
 	using std::errc;
 	using std::error_code;
 	using std::make_error_code;
+	using std::is_integral_v;
+	using std::is_same_v;
 
 	KNODISCARD
 	inline bool IsAlpha(const char c)
@@ -253,6 +255,11 @@ namespace KalaHeaders::KalaString
 				: "Failed to convert hex to dec because inString is too large for u64!";
 		}
 
+		if (error.ptr != inString.data() + inString.size())
+		{
+			return "Failed to convert hex to dec because inString is not a valid hex string!";
+		}
+
 		outValue = result;
 		return "";
 	}
@@ -281,6 +288,33 @@ namespace KalaHeaders::KalaString
 		{
 			outValue.insert(outValue.begin(), '0');
 		}
+	}
+
+	//Casts a string to a base-10 signed/unsigned integer,
+	//returns error string on failure
+	template<typename T>
+		requires(is_integral_v<T> && !is_same_v<T, bool>)
+	static string StringToInt(
+		string_view value,
+		T& outValue)
+	{
+		T resultValue{};
+		auto result = from_chars(
+			value.data(),
+			value.data() + value.size(),
+			resultValue,
+			10);
+
+		if (result.ec != errc{}
+			|| result.ptr != value.data() + value.size())
+		{
+			return 
+				"Failed to convert string to integer! Reason: Value is not "
+				"a valid number or it exceeds output type capacity!";
+		}
+
+		outValue = resultValue;
+		return "";
 	}
 	
 	//Copies the value of the origin string_view within the bounds of the target char array,
