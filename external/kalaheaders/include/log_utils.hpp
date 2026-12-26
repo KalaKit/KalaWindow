@@ -149,7 +149,7 @@ namespace KalaHeaders::KalaLog
 			const int us = us_since_epoch % 1000;          //true microsecond precision
 			const int ms = (us_since_epoch / 1000) % 1000; //sub-millisecond precision
 
-#ifdef _WIN32
+#if defined(KWIN_ANY)
 			localtime_s(&cachedLocal, &in_time_t);
 			gmtime_s(&cachedUTC, &in_time_t);
 #else
@@ -275,7 +275,7 @@ namespace KalaHeaders::KalaLog
 
 			const auto in_time_t = system_clock::to_time_t(now);
 
-#ifdef _WIN32
+#if defined(KWIN_ANY)
 			localtime_s(&cachedLocal, &in_time_t);
 #else
 			localtime_r(&in_time_t, &cachedLocal);

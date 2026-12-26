@@ -20,7 +20,7 @@ sources: "src"
 headers: "include", "external/kalaheaders/include"
 defines: "LIB_STATIC"
 warninglevel: "normal"
-customflags: "export-compile-commands", "export-vscode-sln"
+customflags: "export-compile-commands"
 
 #profile debug-windows
 binaryname: "${name_bin}d"

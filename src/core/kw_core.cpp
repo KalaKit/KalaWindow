@@ -12,17 +12,6 @@
 #include <powerbase.h>
 #include <winternl.h>
 #include <psapi.h>
-	#if defined(KWIN_GNU)
-	typedef struct _PROCESSOR_POWER_INFORMATION
-	{
-		ULONG number{};
-		ULONG MaxMhz{};
-		ULONG CurrentMhz{};
-		ULONG MhzLimit{};
-		ULONG MaxIdleState{};
-		ULONG CurrentIdleState{};
-	} PROCESSOR_POWER_INFORMATION, *PPROCESSOR_POWER_INFORMATION;
-	#endif
 #else
 #include <csignal>
 #include <X11/Xlib.h>
@@ -67,10 +56,6 @@ using std::pair;
 using std::filesystem::path;
 
 static path exePath{};
-
-#if defined(KWIN_GNU)
-__attribute__((target("xsave")))
-#endif
 
 static u64 ReadXRC0()
 {

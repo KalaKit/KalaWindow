@@ -13,15 +13,8 @@
 #include <propvarutil.h>
 #include <intrin.h>
 
-#if defined(KWIN_MSVC)
 #include <winrt/Windows.UI.Notifications.h>
 #include <winrt/Windows.Data.Xml.Dom.h>
-#else
-#include <roapi.h>
-#include <winstring.h>
-#include <windows.data.xml.dom.h>
-#include <windows.ui.notifications.h>
-#endif
 
 #include <filesystem>
 #include <string>
@@ -49,18 +42,9 @@ using KalaWindow::Core::Input;
 using KalaWindow::Core::CrashHandler;
 
 using std::wstring;
-
-#if defined(KWIN_MSVC)
+using winrt::com_ptr;
 using namespace winrt::Windows::UI::Notifications;
 using namespace winrt::Windows::Data::Xml::Dom;
-#else
-using ABI::Windows::Data::Xml::Dom::IXmlDocument;
-using ABI::Windows::Data::Xml::Dom::IXmlDocumentIO;
-using ABI::Windows::UI::Notifications::IToastNotificationFactory;
-using ABI::Windows::UI::Notifications::IToastNotification;
-using ABI::Windows::UI::Notifications::IToastNotificationManagerStatics;
-using ABI::Windows::UI::Notifications::IToastNotifier;
-#endif
 
 using std::filesystem::path;
 using std::string;
@@ -85,94 +69,6 @@ static wstring ToWide(string_view str);
 static string ToShort(const wstring& str);
 static string HResultToString(HRESULT hr);
 
-//CComPtr rewritten to work on Windows MSVC and Windows GNU (mingw/clang)
-template<typename T>
-class CComPtr
-{
-	T* ptr = nullptr;
-
-public:
-	CComPtr() = default;
-	explicit CComPtr(T* p) noexcept : ptr(p) {}
-	~CComPtr() { if (ptr) ptr->Release(); }
-
-	CComPtr(const CComPtr&) = delete;
-	CComPtr& operator=(const CComPtr&) = delete;
-	CComPtr(CComPtr&& o) noexcept : ptr(o.ptr) { o.ptr = nullptr; }
-	CComPtr& operator=(CComPtr&& o) noexcept
-	{
-		if (this != &o)
-		{
-			if (ptr) ptr->Release();
-			ptr = o.ptr;
-			o.ptr = nullptr;
-		}
-		return *this;
-	}
-
-	void Reset(T* p = nullptr) noexcept
-	{
-		if (ptr) ptr->Release();
-		ptr = p;
-	}
-
-	T** operator&()
-	{
-		if (ptr)
-		{ 
-			ptr->Release();
-			ptr = nullptr;
-		}
-		return &ptr;
-	}
-	operator T*() const { return ptr; }
-	T* operator->() const { return ptr; }
-	T* Get() const { return ptr; }
-	explicit operator bool() const { return ptr != nullptr; }
-};
-
-#if defined(KWIN_GNU)
-class HStr
-{
-public:
-	HStr() = default;
-	explicit HStr(const wchar_t* s)
-	{
-		WindowsCreateString(
-			s,
-			(UINT32)wcslen(s),
-			&h_);
-	}
-	~HStr() { if (h_) WindowsDeleteString(h_); }
-	HStr(const HStr&) = delete;
-	HStr& operator=(const HStr&) = delete;
-	HSTRING* put() { return &h_; }
-	HSTRING get() const { return h_; }
-private:
-	HSTRING h_{};
-};
-#endif
-
-wstring XmlEscape(const wstring& in)
-{
-	wstring out{};
-	out.reserve(in.size());
-
-	for (wchar_t c : in)
-	{
-		switch (c)
-		{
-		case L'&':  out += L"&amp;";  break;
-		case L'<':  out += L"&lt;";   break;
-		case L'>':  out += L"&gt;";   break;
-		case L'"':  out += L"&quot;"; break;
-		case L'\'': out += L"&apos;"; break;
-		default:    out += c;         break;
-		}
-	}
-	return out;
-}
-
 void CreateStartShortcut(string_view appID)
 {
 	if (KalaWindowCore::GetOSInfo().isOnWine)
@@ -186,14 +82,17 @@ void CreateStartShortcut(string_view appID)
 	}
 
 	wchar_t appData[MAX_PATH]{};
-	if (!GetEnvironmentVariableW(
+	DWORD length = GetEnvironmentVariableW(
 		L"APPDATA",
 		appData,
-		MAX_PATH))
+		MAX_PATH);
+		
+	if (length == 0
+		|| length >= MAX_PATH)
 	{
 		KalaWindowCore::ForceClose(
 			"KalaWindow global window error",
-			"Failed to create start shortcut because APPDATA couldn't be retreived!");
+			"Failed to create start shortcut because APPDATA couldn't be retrieved!");
 	}
 
 	wstring shortcutPath = 
@@ -215,11 +114,10 @@ void CreateStartShortcut(string_view appID)
 	HRESULT hr = CoInitializeEx(
 		nullptr,
 		COINIT_APARTMENTTHREADED);
-	bool comOwned = (hr == S_OK);
+	bool comOwned = SUCCEEDED(hr);
 
 	if (FAILED(hr)
-		&& hr != RPC_E_CHANGED_MODE
-		&& hr != S_FALSE)
+		&& hr != RPC_E_CHANGED_MODE)
 	{
 		KalaWindowCore::ForceClose(
 			"KalaWindow global window error",
@@ -243,7 +141,17 @@ void CreateStartShortcut(string_view appID)
 	}
 
 	wstring exePath = ToWide(KalaWindowCore::GetExePath().string());
-	shellLink->SetPath(exePath.c_str());
+	hr = shellLink->SetPath(exePath.c_str());
+
+	if (FAILED(hr))
+	{
+		shellLink->Release();
+		if (comOwned) CoUninitialize();
+
+		KalaWindowCore::ForceClose(
+			"KalaWindow global window error",
+			"Failed to create start shortcut because shellLink->SetPath failed!");
+	}
 
 	IPropertyStore* propStore{};
 	hr = shellLink->QueryInterface(IID_PPV_ARGS(&propStore));
@@ -731,12 +639,12 @@ namespace KalaWindow::Graphics
 				}
 			};
 
-		CComPtr<IFileOpenDialog> fileOpen{};
+		com_ptr<IFileOpenDialog> fileOpen{};
 		hr = CoCreateInstance(
 			CLSID_FileOpenDialog,
 			nullptr,
 			CLSCTX_ALL,
-			IID_PPV_ARGS(&fileOpen));
+			IID_PPV_ARGS(fileOpen.put()));
 
 		if (FAILED(hr))
 		{
@@ -858,13 +766,13 @@ namespace KalaWindow::Graphics
 
 		if (!requiredRoot.empty())
 		{
-			CComPtr<IShellItem> rootItem{};
+			com_ptr<IShellItem> rootItem{};
 			hr = SHCreateItemFromParsingName(
 				requiredRoot.c_str(),
 				nullptr,
-				IID_PPV_ARGS(&rootItem));
+				IID_PPV_ARGS(rootItem.put()));
 
-			if (SUCCEEDED(hr)) fileOpen->SetDefaultFolder(rootItem);
+			if (SUCCEEDED(hr)) fileOpen->SetDefaultFolder(rootItem.get());
 			else
 			{
 				Log::Print(
@@ -908,8 +816,8 @@ namespace KalaWindow::Graphics
 			return{};
 		}
 
-		CComPtr<IShellItemArray> items{};
-		hr = fileOpen->GetResults(&items);
+		com_ptr<IShellItemArray> items{};
+		hr = fileOpen->GetResults(items.put());
 
 		if (FAILED(hr))
 		{
@@ -930,8 +838,8 @@ namespace KalaWindow::Graphics
 
 		for (DWORD i = 0; i < count; ++i)
 		{
-			CComPtr<IShellItem> item{};
-			hr = items->GetItemAt(i, &item);
+			com_ptr<IShellItem> item{};
+			hr = items->GetItemAt(i, item.put());
 
 			if (FAILED(hr))
 			{
@@ -1008,7 +916,7 @@ namespace KalaWindow::Graphics
             resultStr.pop_back();
 
             Log::Print(
-                "Retreived files from getfiles: " + resultStr,
+                "Retrieved files from getfiles: " + resultStr,
                 "KW_WINDOW_GLOBAL",
                 LogType::LOG_VERBOSE);
         }
@@ -1033,9 +941,8 @@ namespace KalaWindow::Graphics
 		wstring titleW = ToWide(title);
 		wstring messageW = ToWide(message);
 
-#if defined(KWIN_MSVC)
 		XmlDocument toastXml = ToastNotificationManager::GetTemplateContent(
-		ToastTemplateType::ToastImageAndText02);
+		ToastTemplateType::ToastText02);
 
 		auto textNodes = toastXml.GetElementsByTagName(L"text");
 		textNodes.Item(0).AppendChild(toastXml.CreateTextNode(titleW));
@@ -1044,358 +951,6 @@ namespace KalaWindow::Graphics
 		ToastNotification toast(toastXml);
 
 		ToastNotificationManager::CreateToastNotifier(ToWide(appID)).Show(toast);
-#else
-		wstring titleEsc = XmlEscape(titleW);
-		wstring msgEsc = XmlEscape(messageW);
-
-		bool comInitializedHere{};
-
-		HRESULT hr = RoInitialize(RO_INIT_MULTITHREADED);
-
-		if (hr == S_OK) comInitializedHere = true;
-		else if (hr == RPC_E_CHANGED_MODE)
-		{
-			Log::Print(
-				"Failed to create notification '" + string(title) + " because COM was already initialized in STA mode!",
-				"KW_WINDOW_GLOBAL",
-				LogType::LOG_ERROR,
-				2);
-
-			return;
-		}
-		else if (hr != S_FALSE)
-		{
-			Log::Print(
-				"Failed to create notification '" + string(title) + " because RoInitialize failed!",
-				"KW_WINDOW_GLOBAL",
-				LogType::LOG_ERROR,
-				2);
-
-			return;
-		}
-
-		bool success{};
-
-		do
-		{
-			//build the toast XML document
-
-			HStr xmlClassID(RuntimeClass_Windows_Data_Xml_Dom_XmlDocument);
-			IInspectable* xmlDocInspectable{};
-			hr = RoActivateInstance(
-				xmlClassID.get(),
-				&xmlDocInspectable);
-
-			if (FAILED(hr)
-				|| !xmlDocInspectable)
-			{
-				if (FAILED(hr))
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " while creating xmlDocInspectable! Reason: " + to_string(hr),
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-				else
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " because xmlDocInspectable failed to be created!",
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-
-				break;
-			}
-
-			IXmlDocument* xmlDoc{};
-			hr = xmlDocInspectable->QueryInterface(IID_PPV_ARGS(&xmlDoc));
-			xmlDocInspectable->Release();
-
-			if (FAILED(hr)
-				|| !xmlDoc)
-			{
-				if (FAILED(hr))
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " while creating xmlDoc! Reason: " + to_string(hr),
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-				else
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " because xmlDoc failed to be created!",
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-
-				break;
-			}
-
-			IXmlDocumentIO* xmlDocIO{};
-			hr = xmlDoc->QueryInterface(IID_PPV_ARGS(&xmlDocIO));
-
-			if (FAILED(hr)
-				|| !xmlDocIO)
-			{
-				if (FAILED(hr))
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " while creating xmlDocIO! Reason: " + to_string(hr),
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-				else
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " because xmlDocIO failed to be created!",
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-
-				xmlDoc->Release();
-
-				break;
-			}
-
-			wstring xml =
-				L"<toast><visual><binding template=\"ToastGeneric\">"
-				L"<text>" + titleEsc + L"</text>"
-				L"<text>" + msgEsc + L"</text>"
-				L"</binding></visual></toast>";
-
-			HStr xmlStr(xml.c_str());
-			hr = xmlDocIO->LoadXml(xmlStr.get());
-			xmlDocIO->Release();
-
-			if (FAILED(hr))
-			{
-				Log::Print(
-					"Failed to create notification '" + string(title) + " while creating xmlStr! Reason: " + to_string(hr),
-					"KW_WINDOW_GLOBAL",
-					LogType::LOG_ERROR,
-					2);
-
-				xmlDoc->Release();
-
-				break;
-			}
-
-			//create the toast notification from the XML document
-
-			HStr toastClassID(RuntimeClass_Windows_UI_Notifications_ToastNotification);
-			IInspectable* factoryInspectable{};
-			hr = RoGetActivationFactory(
-				toastClassID.get(),
-				IID_PPV_ARGS(&factoryInspectable));
-
-			if (FAILED(hr)
-				|| !factoryInspectable)
-			{
-				if (FAILED(hr))
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " while creating factoryInspectable! Reason: " + to_string(hr),
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-				else
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " because factoryInspectable failed to be created!",
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-
-				xmlDoc->Release();
-
-				break;
-			}
-
-			IToastNotificationFactory* toastFactory{};
-			hr = factoryInspectable->QueryInterface(IID_PPV_ARGS(&toastFactory));
-			factoryInspectable->Release();
-
-			if (FAILED(hr)
-				|| !toastFactory)
-			{
-				if (FAILED(hr))
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " while creating toastFactory! Reason: " + to_string(hr),
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-				else
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " because toastFactory failed to be created!",
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-
-				xmlDoc->Release();
-
-				break;
-			}
-
-			IToastNotification* toast{};
-			hr = toastFactory->CreateToastNotification(
-				xmlDoc,
-				&toast);
-			toastFactory->Release();
-			xmlDoc->Release();
-
-			if (FAILED(hr)
-				|| !toast)
-			{
-				if (FAILED(hr))
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " while creating toast! Reason: " + to_string(hr),
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-				else
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " because toast failed to be created!",
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-
-				break;
-			}
-
-			//get the toast notifier for app id and show it
-
-			HStr managerClassID(RuntimeClass_Windows_UI_Notifications_ToastNotificationManager);
-			IInspectable* managerStaticsInspectable{};
-			hr = RoGetActivationFactory(
-				managerClassID.get(),
-				IID_PPV_ARGS(&managerStaticsInspectable));
-
-			if (FAILED(hr)
-				|| !managerStaticsInspectable)
-			{
-				if (FAILED(hr))
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " while creating managerStaticsInspectable! Reason: " + to_string(hr),
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-				else
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " because managerStaticsInspectable failed to be created!",
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-
-				toast->Release();
-
-				break;
-			}
-
-			IToastNotificationManagerStatics* managerStatics{};
-			hr = managerStaticsInspectable->QueryInterface(IID_PPV_ARGS(&managerStatics));
-			managerStaticsInspectable->Release();
-
-			if (FAILED(hr)
-				|| !managerStatics)
-			{
-				if (FAILED(hr))
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " while creating managerStatics! Reason: " + to_string(hr),
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-				else
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " because managerStatics failed to be created!",
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-
-				toast->Release();
-
-				break;
-			}
-
-			wstring wAppID = ToWide(appID);
-			HStr appIDStr(wAppID.c_str());
-			IToastNotifier* notifier{};
-			hr = managerStatics->CreateToastNotifierWithId(
-				appIDStr.get(),
-				&notifier);
-			managerStatics->Release();
-
-			if (FAILED(hr)
-				|| !notifier)
-			{
-				if (FAILED(hr))
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " while creating notifier! Reason: " + to_string(hr),
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-				else
-				{
-					Log::Print(
-						"Failed to create notification '" + string(title) + " because notifier failed to be created!",
-						"KW_WINDOW_GLOBAL",
-						LogType::LOG_ERROR,
-						2);
-				}
-
-				toast->Release();
-
-				break;
-			}
-
-			hr = notifier->Show(toast);
-
-			notifier->Release();
-			toast->Release();
-
-			success = SUCCEEDED(hr);
-		}
-		while (false);
-
-		if (comInitializedHere) RoUninitialize();
-
-		if (!success)
-		{
-			Log::Print(
-				"Failed to create notification '" + string(title) + "! Reason: " + to_string(hr),
-				"KW_WINDOW_GLOBAL",
-				LogType::LOG_ERROR,
-				2);
-
-			return;
-		}
-#endif
 
 		if (isVerboseLoggingEnabled)
 		{

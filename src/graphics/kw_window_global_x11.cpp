@@ -16,9 +16,13 @@
 #include <cpuid.h>
 #include <libnotify/notify.h>
 #include <canberra.h>
+#include <unistd.h>
+#include <sys/stat.h>
 
 #include <string>
 #include <array>
+#include <sstream>
+#include <cstdlib>
 
 #include "core_utils.hpp"
 #include "log_utils.hpp"
@@ -48,6 +52,7 @@ using std::string;
 using std::to_string;
 using std::array;
 using std::error_code;
+using std::istringstream;
 
 static bool foundCanberra = true;
 static bool foundNotify = true;
@@ -56,16 +61,31 @@ static string appName = "KalaWindow app";
 
 static ca_context* canberra{};
 
-static bool CommandSucceeds(const string& cmd)
+static bool CommandExists(const string& cmd)
 {
-    string fullCommand = cmd + " > /dev/null 2>&1";
-
-    int status = system(fullCommand.c_str());
-
-    return 
-        status != -1
-        && WIFEXITED(status)
-        && WEXITSTATUS(status) == 0;
+    if (cmd.empty()) return false;
+    
+    const char* env = getenv("PATH");
+    if (!env) return false;
+    
+    istringstream paths(env);
+    string dir{};
+    
+    while (getline(paths, dir, ':'))
+    {
+        string path = (dir.empty() ? "." : dir) + "/" + cmd;
+        
+        struct stat info{};
+        
+        if (stat(path.c_str(), &info) == 0
+            && S_ISREG(info.st_mode)
+            && access(path.c_str(), X_OK) == 0)
+        {
+            return true;
+        }
+    }
+    
+    return false;
 }
 
 static int ErrorHandler(
@@ -167,13 +187,13 @@ namespace KalaWindow::Graphics
     {
 		CrashHandler::Initialize();
 
-        if (!CommandSucceeds("zenity --version"))
+        if (!CommandExists("zenity"))
         {
             KalaWindowCore::ForceClose(
                 "KalaWindow global window error",
                 "Failed to initialize global window because zenity is missing!");
         }
-        if (!CommandSucceeds("notify-send --version"))
+        if (!CommandExists("notify-send"))
         {
             foundNotify = false;
 
@@ -182,7 +202,7 @@ namespace KalaWindow::Graphics
                 "KW_WINDOW_GLOBAL",
                 LogType::LOG_WARNING);
         }
-        if (!CommandSucceeds("canberra-gtk-play --version"))
+        if (!CommandExists("canberra-gtk-play"))
         {
             foundCanberra = false;
 
@@ -421,11 +441,18 @@ namespace KalaWindow::Graphics
         globalData.atom_wm_delete = FromVar(wm_delete);
 
         //initialize libnotify
-        notify_init("KalaWindow");
+        if (foundNotify
+            && !notify_init("KalaWindow"))
+        {
+            KalaWindowCore::ForceClose(
+                "KalaWindow global window error",
+                "Failed to initialize notify!");
+        }
 
         //initialize canberra
-        if (ca_context_create(&canberra) != CA_SUCCESS
-            || !canberra)
+        if (foundCanberra
+            && (ca_context_create(&canberra) != CA_SUCCESS
+            || !canberra))
         {
             KalaWindowCore::ForceClose(
                 "KalaWindow global window error",
@@ -793,7 +820,7 @@ namespace KalaWindow::Graphics
             resultStr.pop_back();
 
             Log::Print(
-                "Retreived files from getfiles: " + resultStr,
+                "Retrieved files from getfiles: " + resultStr,
                 "KW_WINDOW_GLOBAL",
                 LogType::LOG_VERBOSE);
         }

@@ -4,6 +4,7 @@ build/
 .vscode/
 .cache/
 compile_commands.json
+*.tekst
 
 # Large files
 *.pdb
@@ -11,7 +12,8 @@ compile_commands.json
 *.exp
 
 # Misc
-*.spv # Vulkan shader files
+# Vulkan shader files
+*.spv
 *.exe
 *.ilk
 *.log

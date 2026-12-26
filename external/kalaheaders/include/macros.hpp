@@ -78,11 +78,10 @@
 //
 
 #if !defined(KDEBUG)
-	#if (defined(_MSC_VER) || \
-		defined(__MINGW64__)) && \
+	#if (defined(KWIN_ANY)) && \
 		defined(_DEBUG)
 		#define KDEBUG
-	#elif defined(__linux__) && \
+	#elif defined(KLIN_ANY) && \
 		!defined(NDEBUG)
 		#define KDEBUG
 	#endif
@@ -114,7 +113,7 @@
 
 #include <cstdint>
 
-#ifdef _WIN32
+#if defined(KWIN_ANY)
 	#if defined(LIB_STATIC) && defined(LIB_EXPORT)
 		#error "Choose either LIB_STATIC or LIB_EXPORT, not both!"
 	#endif
@@ -126,7 +125,7 @@
 	#else
 		#define LIB_API  __declspec(dllimport)
 	#endif
-#elif __linux__
+#elif defined(KLIN_ANY)
 	#define LIB_API  __attribute__((visibility("default")))
 #else
 	#define LIB_API 
@@ -136,9 +135,9 @@
 // WIN32 MACHINE LEVEL FUNCTION CALLING CONVENCTION
 //
 
-#ifdef _WIN32
+#if defined(KWIN_ANY)
 	#define LIB_APIENTRY __stdcall
-#elif __linux__
+#else
 	#define LIB_APIENTRY
 #endif
 
