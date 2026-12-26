@@ -69,183 +69,68 @@ static wstring ToWide(string_view str);
 static string ToShort(const wstring& str);
 static string HResultToString(HRESULT hr);
 
-void CreateStartShortcut(string_view appID)
+static void RegisterApp(string_view appID)
 {
 	if (KalaWindowCore::GetOSInfo().isOnWine)
 	{
 		Log::Print(
-			"Skipping start shortcut creation because this program was ran on Wine! Notifications will also not work!",
+			"Skipping application registration because this program was ran on Wine! Notifications will also not work!",
 			"KW_WINDOW_GLOBAL",
 			LogType::LOG_WARNING);
 
 		return;
 	}
-
-	wchar_t appData[MAX_PATH]{};
-	DWORD length = GetEnvironmentVariableW(
-		L"APPDATA",
-		appData,
-		MAX_PATH);
+	
+	const wstring keyPath = L"Software\\Classes\\AppUserModelId\\" + ToWide(appID);
+	
+	const wstring displayName = ToWide(appName);
+	
+	HKEY key{};
+	DWORD disposition{};
+	
+	LSTATUS result = RegCreateKeyExW(
+		HKEY_CURRENT_USER,
+		keyPath.c_str(),
+		0,
+		nullptr,
+		REG_OPTION_NON_VOLATILE,
+		KEY_SET_VALUE,
+		nullptr,
+		&key,
+		&disposition);
 		
-	if (length == 0
-		|| length >= MAX_PATH)
+	if (result != ERROR_SUCCESS)
 	{
 		KalaWindowCore::ForceClose(
 			"KalaWindow global window error",
-			"Failed to create start shortcut because APPDATA couldn't be retrieved!");
+			"Failed to register application because RegCreateKeyExW failed! "
+			"Error code: " + to_string(result));
 	}
-
-	wstring shortcutPath = 
-		wstring(appData)
-		+ L"\\Microsoft\\Windows\\Start Menu\\Programs\\"
-		+ ToWide(appID) + L".lnk";
-
-	DWORD attr = GetFileAttributesW(shortcutPath.c_str());
-	if (attr != INVALID_FILE_ATTRIBUTES)
-	{
-		Log::Print(
-			"Skipping shortcut creation because it already exists at '" + ToShort(shortcutPath) + "'.",
-			"KW_WINDOW_GLOBAL",
-			LogType::LOG_INFO);
-
-		return;
-	}
-
-	HRESULT hr = CoInitializeEx(
-		nullptr,
-		COINIT_APARTMENTTHREADED);
-	bool comOwned = SUCCEEDED(hr);
-
-	if (FAILED(hr)
-		&& hr != RPC_E_CHANGED_MODE)
+	
+	result = RegSetValueExW(
+		key,
+		L"DisplayName",
+		0,
+		REG_SZ,
+		rcast<const BYTE*>(displayName.c_str()),
+		scast<DWORD>((displayName.size() + 1) * sizeof(wchar_t)));
+		
+	RegCloseKey(key);
+	
+	if (result != ERROR_SUCCESS)
 	{
 		KalaWindowCore::ForceClose(
 			"KalaWindow global window error",
-			"Failed to create start shortcut because CoInitializeEx failed!");
+			"Failed to register application because RegSetValueExW failed! "
+			"Error code: " + to_string(result));
 	}
-
-	IShellLinkW* shellLink{};
-	hr = CoCreateInstance(
-		CLSID_ShellLink,
-		nullptr,
-		CLSCTX_INPROC_SERVER,
-		IID_PPV_ARGS(&shellLink));
-
-	if (FAILED(hr))
-	{
-		if (comOwned) CoUninitialize();
-
-		KalaWindowCore::ForceClose(
-			"KalaWindow global window error",
-			"Failed to create start shortcut because CoCreateInstance failed!");
-	}
-
-	wstring exePath = ToWide(KalaWindowCore::GetExePath().string());
-	hr = shellLink->SetPath(exePath.c_str());
-
-	if (FAILED(hr))
-	{
-		shellLink->Release();
-		if (comOwned) CoUninitialize();
-
-		KalaWindowCore::ForceClose(
-			"KalaWindow global window error",
-			"Failed to create start shortcut because shellLink->SetPath failed!");
-	}
-
-	IPropertyStore* propStore{};
-	hr = shellLink->QueryInterface(IID_PPV_ARGS(&propStore));
-
-	if (FAILED(hr))
-	{
-		if (shellLink) shellLink->Release();
-		if (comOwned) CoUninitialize();
-
-		KalaWindowCore::ForceClose(
-			"KalaWindow global window error",
-			"Failed to create start shortcut because shellLink->QueryInterface failed!");
-	}
-
-	wstring wideAppID = ToWide(appID);
-	PROPVARIANT pv{};
-	hr = InitPropVariantFromString(
-		wideAppID.c_str(),
-		&pv);
-
-	if (FAILED(hr))
-	{
-		if (propStore) propStore->Release();
-		if (shellLink) shellLink->Release();
-		if (comOwned) CoUninitialize();
-
-		KalaWindowCore::ForceClose(
-			"KalaWindow global window error",
-			"Failed to create start shortcut because InitPropVariantFromString failed!");
-	}
-
-	hr = propStore->SetValue(
-		PKEY_AppUserModel_ID,
-		pv);
-	PropVariantClear(&pv);
-
-	if (FAILED(hr))
-	{
-		if (propStore) propStore->Release();
-		if (shellLink) shellLink->Release();
-		if (comOwned) CoUninitialize();
-
-		KalaWindowCore::ForceClose(
-			"KalaWindow global window error",
-			"Failed to create start shortcut because PKEY_AppUserModel_ID for SetValue failed!");
-	}
-
-	hr = propStore->Commit();
-	propStore->Release();
-
-	if (FAILED(hr))
-	{
-		if (shellLink) shellLink->Release();
-		if (comOwned) CoUninitialize();
-
-		KalaWindowCore::ForceClose(
-			"KalaWindow global window error",
-			"Failed to create start shortcut because propStore->Commit failed!");
-	}
-
-	IPersistFile* persistFile{};
-	hr = shellLink->QueryInterface(IID_PPV_ARGS(&persistFile));
-
-	if (FAILED(hr))
-	{
-		if (shellLink) shellLink->Release();
-		if (comOwned) CoUninitialize();
-
-		KalaWindowCore::ForceClose(
-			"KalaWindow global window error",
-			"Failed to create start shortcut because shellLink->QueryInterface failed!");
-	}
-
-	hr = persistFile->Save(
-		shortcutPath.c_str(),
-		TRUE);
-	persistFile->Release();
-
-	if (FAILED(hr))
-	{
-		if (shellLink) shellLink->Release();
-		if (comOwned) CoUninitialize();
-
-		KalaWindowCore::ForceClose(
-			"KalaWindow global window error",
-			"Failed to create start shortcut because persistFile->Save save failed!");
-	}
-
-	shellLink->Release();
-	if (comOwned) CoUninitialize();
-
+	
 	Log::Print(
-		"Created new start menu shortcut for application.",
-		"KW_WINDOW_GLOBAL");
+		disposition == REG_CREATED_NEW_KEY
+		? "Registered application '" + string(appID) + "'!"
+		: "Updated application registration '" + string(appID) + "'!",
+		"KW_WINDOW_GLOBAL",
+		LogType::LOG_SUCCESS);
 }
 
 namespace KalaWindow::Graphics
@@ -413,9 +298,7 @@ namespace KalaWindow::Graphics
 				PopupType::TYPE_WARNING);
 		}
 
-#ifndef KW_NO_SHORTCUT
-		CreateStartShortcut(appID);
-#endif
+		RegisterApp(appID);
 
 		isInitialized = true;
 

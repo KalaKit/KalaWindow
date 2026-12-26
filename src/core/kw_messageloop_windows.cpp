@@ -14,7 +14,6 @@
 #include <string>
 #include <vector>
 #include <sstream>
-#include <functional>
 
 #ifndef GET_X_LPARAM
 	#define GET_X_LPARAM(lp) ((int)(short)LOWORD(lp))
@@ -52,7 +51,6 @@ using std::string;
 using std::to_string;
 using std::vector;
 using std::ostringstream;
-using std::function;
 using std::unordered_map;
 
 using std::wstring;

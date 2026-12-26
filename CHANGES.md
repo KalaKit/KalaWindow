@@ -1,7 +1,10 @@
-# 1.7.1
+# 1.8.0
 
-- fix issue where Zenity can parse popup messages as markdown on Linux
-- reverted LOG_ prefix removal, added TYPE_ prefix to PopupType and SoundType because Windows defines ERROR
+- fixed issue where Zenity can parse popup messages as markdown on Linux
+- eliminated unnecessary std::system checks in x11 global window init startup
+- removed unused windows_gnu notification systems
+- removed startup menu system for notifications, replaced with registry based setup
+- removed KW_NO_SHORTCUT because the registry now always registers the app if it already hasn't done so
 
 # 1.7.0
 
