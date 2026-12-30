@@ -11,8 +11,6 @@ the clis:
 the libraries (rely on clis or headers in some way):
 - kalawindow
 - kalagraphics
-- kalaserver
-- kaladatabase
 - kalaphysics
 - kalaaudio
 - kalalua
@@ -69,22 +67,6 @@ https://github.com/KalaKit/KalaWindow
 C++20 graphics library that utilizes a Vulkan agnostic API for game and software development on Windows and Linux.
 
 https://github.com/KalaKit/KalaGraphics
-
----
-
-## KalaServer
-
-C++20 library for hosting web and media servers on Windows and Linux.
-
-https://github.com/KalaKit/KalaServer
-
----
-
-## KalaDatabase
-
-C++20 database with group, user, table and field management on Windows and Linux. 
-
-https://github.com/KalaKit/KalaDatabase
 
 ---
 
