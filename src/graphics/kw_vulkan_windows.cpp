@@ -26,7 +26,6 @@ using KalaHeaders::KalaLog::Log;
 using KalaHeaders::KalaLog::LogType;
 
 using KalaHeaders::KalaCore::ToVar;
-using KalaHeaders::KalaCore::EnumHash;
 
 using KalaWindow::Core::KalaWindowCore;
 using KalaWindow::Graphics::ProcessWindow;
@@ -63,7 +62,7 @@ struct VkResultData
     Severity severity{};
 };
 
-static unordered_map<VkResult, VkResultData, EnumHash<VkResult>> vkResultData
+static unordered_map<VkResult, VkResultData> vkResultData
 {
     { VK_SUCCESS,                     { "Operation successful",                  Severity::INFO } },
     //instead of closing - wait or retry operation

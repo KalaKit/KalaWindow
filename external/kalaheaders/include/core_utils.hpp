@@ -86,18 +86,6 @@ namespace KalaHeaders::KalaCore
 				char
 			>);
 
-	//Enables enums to be used as keys in unordered containers
-	template<typename T>
-		requires AnyEnum<T>
-	struct EnumHash
-	{
-		constexpr size_t operator()(T e) const noexcept
-		{
-			using U = underlying_type_t<T>;
-			return scast<size_t>(scast<U>(e));
-		}
-	};
-
 	//Type X and Y can be compared with each other
 	template<typename X, typename Y>
 	concept IsComparable = equality_comparable_with<X, Y>;
