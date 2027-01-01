@@ -195,12 +195,12 @@ namespace KalaWindow::Core
 {
 	void MessageLoop::ClearKeys()
 	{
-        modifierChar = 0;
+		modifierChar = 0;
 
-        backspaceState = false;
-        tabState = false;
+		backspaceState = false;
+		tabState = false;
 		
-        leftArrowState = false;
+		leftArrowState = false;
 		rightArrowState = false;
 		upArrowState = false;
 		downArrowState = false;
@@ -1279,7 +1279,7 @@ namespace KalaWindow::Core
 		return process_message(msgObj, window);
 	}
 
-    u32 MessageLoop::GetModifierChar()     { return modifierChar; }
+	u32 MessageLoop::GetModifierChar()     { return modifierChar; }
 	bool MessageLoop::GetBackspaceState()  { return backspaceState; }
 	bool MessageLoop::GetTabState()        { return tabState; }
 	bool MessageLoop::GetLeftArrowState()  { return leftArrowState; }

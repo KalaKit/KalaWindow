@@ -80,13 +80,13 @@ namespace KalaWindow::Core
 
 		HWND window = ToVar<HWND>(windowData.window);
 		if (!IsWindow(window))
-        {
+		{
 			Log::Print(
 				"Failed to initialize raw input for input "
 				"because the window handle for window '" + to_string(windowID) + "' was invalid");
 
 			return nullptr;
-        }
+		}
 
 		RAWINPUTDEVICE rid{};
 		rid.usUsagePage = 0x01;
@@ -510,11 +510,11 @@ namespace KalaWindow::Core
 
 		if (!globalData.display
 			|| !windowData.window)
-        {
+		{
 			KalaWindowCore::ForceClose(
 				"KalaWindow input error",
 				"Failed to set mouse visibility because the attached display or window was invalid!");
-        }
+		}
 
 		Display* display = ToVar<Display*>(globalData.display);
 		Window window = ToVar<Window>(windowData.window);
@@ -613,11 +613,11 @@ namespace KalaWindow::Core
 		
 		if (!globalData.display
 			|| !windowData.window)
-        {
+		{
 			KalaWindowCore::ForceClose(
 				"KalaWindow input error",
 				"Failed to set mouse lock state because the attached display or window was invalid!");
-        }
+		}
 
 		Display* display = ToVar<Display*>(globalData.display);
 		Window window = ToVar<Window>(windowData.window);

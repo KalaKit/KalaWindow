@@ -52,7 +52,7 @@ namespace KalaHeaders::KalaExportGLB
 		f32 color[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
 	};
 
-    //What is the alpha mode type,
+	//What is the alpha mode type,
 	//requires 'TYPE_' prefix because Windows defines OPAQUE
 	enum class AlphaMode
 	{
@@ -67,13 +67,13 @@ namespace KalaHeaders::KalaExportGLB
 		vector<u32> indices{};
 	};
 
-    struct ExportGLBTextureData
-    {
+	struct ExportGLBTextureData
+	{
 		//should be already parsed png binary data, not raw pixel data
 		vector<u8> pngImageData{};
 
 		//TODO: add texture type like diffuse etc...
-    };
+	};
 
 	struct ExportMaterialData
 	{
@@ -854,7 +854,7 @@ R"(
 
 			byteOffset += textureData.pngImageData.size();
 		}
-   
+	
 		//write buffer
 		outJson +=
 R"(
@@ -1076,23 +1076,23 @@ R"(
 			return "Failed to export GLB to export path '" + exportPath.string() + "' because it already exists!";
 		}
 
-        auto fileStatus = status(absolute(exportPath).lexically_normal().parent_path());
-        auto filePerms = fileStatus.permissions();
+		auto fileStatus = status(absolute(exportPath).lexically_normal().parent_path());
+		auto filePerms = fileStatus.permissions();
 
-        bool canWrite = (filePerms & (
-            perms::owner_write
-            | perms::group_write
-            | perms::others_write))
-            != perms::none;
+		bool canWrite = (filePerms & (
+			perms::owner_write
+			| perms::group_write
+			| perms::others_write))
+			!= perms::none;
 
-        if (!canWrite) return "Failed to export GLB to export path '" + exportPath.string() + "' because of insufficient write permissions!";
+		if (!canWrite) return "Failed to export GLB to export path '" + exportPath.string() + "' because of insufficient write permissions!";
 
 		//
 		// GET DATA THAT WILL BE WRITTEN
 		//
 
 		string jsonData{};
-		string _ = GetJsonDataFromNodeData(
+		(void)GetJsonDataFromNodeData(
 			vector<ExportNodeData>(nodeData),
 			jsonData);
 

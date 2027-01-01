@@ -55,145 +55,145 @@ static VkDebugUtilsMessengerEXT debugMessenger{};
 
 enum class Severity
 {
-    INFO,
-    WARNING,
-    FATAL
+	INFO,
+	WARNING,
+	FATAL
 };
 
 struct VkResultData
 {
-    string message{};
-    Severity severity{};
+	string message{};
+	Severity severity{};
 };
 
 static unordered_map<VkResult, VkResultData> vkResultData
 {
-    { VK_SUCCESS,                     { "Operation successful",                  Severity::INFO } },
-    //instead of closing - wait or retry operation
-    { VK_NOT_READY,                   { "Resource not ready",                    Severity::WARNING } },
-    //instead of closing - wait or retry operation
-    { VK_TIMEOUT,                     { "Operation timed out",                   Severity::WARNING } },
-    { VK_EVENT_SET,                   { "Event signaled",                        Severity::INFO } },
-    { VK_EVENT_RESET,                 { "Event reset",                           Severity::INFO } },
-    //instead of closing - ignore or retry operation
-    { VK_INCOMPLETE,                  { "Operation incomplete",                  Severity::WARNING } },
-    //close reason - no recovery possible
-    { VK_ERROR_OUT_OF_HOST_MEMORY,    { "System memory exhausted",               Severity::FATAL } },
-    //close reason - no recovery possible
-    { VK_ERROR_OUT_OF_DEVICE_MEMORY,  { "Device memory (VRAM) exhausted",        Severity::FATAL } },
-    //close reason - driver crash or corrupted system files
-    { VK_ERROR_INITIALIZATION_FAILED, { "Initialization failed",                 Severity::FATAL } },
-    //close reason - hardware connection is severed or unstable, cannot render anymore
-    { VK_ERROR_DEVICE_LOST,           { "Device lost",                           Severity::FATAL } },
-    //instead of closing - retry mapping or switch to a different memory type
-    { VK_ERROR_MEMORY_MAP_FAILED,     { "Memory mapping failed",                 Severity::WARNING } },
-    //close reason - critical logic error
-    { VK_ERROR_LAYER_NOT_PRESENT,     { "Required layer missing",                Severity::FATAL } },
-    //close reason - critical logic error
-    { VK_ERROR_EXTENSION_NOT_PRESENT, { "Required extension missing",            Severity::FATAL } },
-    //close reason - critical logic error
-    { VK_ERROR_FEATURE_NOT_PRESENT,   { "Required feature unsupported",          Severity::FATAL } },
-    //close reason - critical logic error
-    { VK_ERROR_INCOMPATIBLE_DRIVER,   { "Missing or incompatible Vulkan driver", Severity::FATAL } },
-    //instead of closing - prevent creating new objects
-    { VK_ERROR_TOO_MANY_OBJECTS,      { "Too many resources created",            Severity::WARNING } },
-    //instead of closing - try an alternative or fallback format
-    { VK_ERROR_FORMAT_NOT_SUPPORTED,  { "Texture/format not supported",          Severity::WARNING } },
-    //instead of closing - try to shrink the pool, migrate memory or reallocate
-    { VK_ERROR_FRAGMENTED_POOL,       { "Fragmented memory pool",                Severity::WARNING } },
-    //close reason - unknown and potentially fatal internal Vulkan error
-    { VK_ERROR_UNKNOWN,               { "Unknown error",                         Severity::FATAL } },
-    
-    //close reason - the validation layers found a bug, can lead to corrupted graphics and crashes
-    { VK_ERROR_VALIDATION_FAILED,                            { "Validation failed (layer error)",                        Severity::FATAL } },
-    //close reason - applications managed memory is drained, cannot allocate any more objects
-    { VK_ERROR_OUT_OF_POOL_MEMORY,                           { "Allocation pool exhausted",                              Severity::FATAL } },
-    //close reason - OS/driver received garbage data, continuing will cause immediate instability
-    { VK_ERROR_INVALID_EXTERNAL_HANDLE,                      { "Invalid external handle passed",                         Severity::FATAL } },
-    //close reason - invalid capture data, you can't capture that frame
-    { VK_ERROR_INVALID_OPAQUE_CAPTURE_ADDRESS,               { "Invalid opaque capture address",                         Severity::FATAL } },
-    //instead of closing - try to migrate existing memory to a new pool or shrink/expand pools
-    { VK_ERROR_FRAGMENTATION,                                { "Memory pool too fragmented to allocate",                 Severity::WARNING } },
-    { VK_PIPELINE_COMPILE_REQUIRED,                          { "Shader requires recompilation",                          Severity::INFO } },
-    //close reason - the driver forbade the operation
-    { VK_ERROR_NOT_PERMITTED,                                { "Operation not permitted by driver",                      Severity::FATAL } },
-    { VK_ERROR_SURFACE_LOST_KHR,                             { "Surface lost (window closed/minimized) (KHR)",           Severity::WARNING } },
-    { VK_ERROR_NATIVE_WINDOW_IN_USE_KHR,                     { "Native window still in use (KHR)",                       Severity::INFO } },
-    { VK_SUBOPTIMAL_KHR,                                     { "Image suboptimal (re-acquire swapchain required) (KHR)", Severity::WARNING } },
-    { VK_ERROR_OUT_OF_DATE_KHR,                              { "Surface out of date (window resized) (KHR)",             Severity::WARNING } },
-    //instead of closing - ignore or retry on different monitor, treat as fatal at initialization
-    { VK_ERROR_INCOMPATIBLE_DISPLAY_KHR,                     { "Display incompatible with requested config (KHR)",       Severity::WARNING } },
-    //close reason - the shader binary is bad, the driver won't let it run
-    { VK_ERROR_INVALID_SHADER_NV,                            { "Invalid NVidia shader program",                          Severity::FATAL } },
-    //close reason - texture format or usage is impossible, rendering will likely crash on the next draw call
-    { VK_ERROR_IMAGE_USAGE_NOT_SUPPORTED_KHR,                { "Image usage not supported (KHR)",                        Severity::FATAL } },
-    //instead of closing - switch plane layout
-    { VK_ERROR_VIDEO_PICTURE_LAYOUT_NOT_SUPPORTED_KHR,       { "Video picture layout unsupported (KHR)",                 Severity::WARNING } },
-    //instead of closing - switch to different operation
-    { VK_ERROR_VIDEO_PROFILE_OPERATION_NOT_SUPPORTED_KHR,    { "Video profile operation not supported (KHR)",            Severity::WARNING } },
-    //instead of closing - change the container/profile
-    { VK_ERROR_VIDEO_PROFILE_FORMAT_NOT_SUPPORTED_KHR,       { "Video profile format unsupported (KHR)",                 Severity::WARNING } },
-    //instead of closing - skip the file or use software decode
-    { VK_ERROR_VIDEO_PROFILE_CODEC_NOT_SUPPORTED_KHR,        { "Video profile codec unsupported (KHR)",                  Severity::WARNING } },
-    //instead of closing - fall back to a lower profile
-    { VK_ERROR_VIDEO_STD_VERSION_NOT_SUPPORTED_KHR,          { "Video standard version unsupported (KHR)",               Severity::WARNING } },
-    //instead of closing - reset to default DRM layout
-    { VK_ERROR_INVALID_DRM_FORMAT_MODIFIER_PLANE_LAYOUT_EXT, { "Invalid DRM plane layout (EXT)",                         Severity::WARNING } },
-    //instead of closing - try to wait or retry the operation
-    { VK_ERROR_PRESENT_TIMING_QUEUE_FULL_EXT,                { "Presentation timing queue full (EXT)",                   Severity::WARNING } },
-    //close reason - the app has lost control of the display surface
-    { VK_ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT,          { "Fullscreen exclusive mode lost (EXT)",                   Severity::FATAL } },
-    { VK_THREAD_IDLE_KHR,                                    { "Thread idle (KHR)",                                      Severity::INFO } },
-    { VK_THREAD_DONE_KHR,                                    { "Thread completed (KHR)",                                 Severity::INFO } },
-    { VK_OPERATION_DEFERRED_KHR,                             { "Operation deferred (KHR)",                               Severity::INFO } },
-    { VK_OPERATION_NOT_DEFERRED_KHR,                         { "Operation not deferred (KHR)",                           Severity::INFO } },
-    //instead of closing - resize the stream
-    { VK_ERROR_INVALID_VIDEO_STD_PARAMETERS_KHR,             { "Invalid video standard parameters (KHR)",                Severity::WARNING } },
-    //close reason - compression buffer is exhausted because of severe memory pressure, can lead to texture corruption
-    { VK_ERROR_COMPRESSION_EXHAUSTED_EXT,                    { "Compression memory exhausted (EXT)",                     Severity::FATAL } },
-    //close reason - the shader binary is bad, the driver won't let it run
-    { VK_INCOMPATIBLE_SHADER_BINARY_EXT,                     { "Incompatible shader binary (EXT)",                       Severity::FATAL } },
-    { VK_PIPELINE_BINARY_MISSING_KHR,                        { "Missing pipeline binary (KHR)",                          Severity::INFO } },
-    //close reason - no space left in virtual/disk memory for this operation
-    { VK_ERROR_NOT_ENOUGH_SPACE_KHR,                         { "Insufficient space for operation (KHR)",                 Severity::FATAL } },
+	{ VK_SUCCESS,                     { "Operation successful",                  Severity::INFO } },
+	//instead of closing - wait or retry operation
+	{ VK_NOT_READY,                   { "Resource not ready",                    Severity::WARNING } },
+	//instead of closing - wait or retry operation
+	{ VK_TIMEOUT,                     { "Operation timed out",                   Severity::WARNING } },
+	{ VK_EVENT_SET,                   { "Event signaled",                        Severity::INFO } },
+	{ VK_EVENT_RESET,                 { "Event reset",                           Severity::INFO } },
+	//instead of closing - ignore or retry operation
+	{ VK_INCOMPLETE,                  { "Operation incomplete",                  Severity::WARNING } },
+	//close reason - no recovery possible
+	{ VK_ERROR_OUT_OF_HOST_MEMORY,    { "System memory exhausted",               Severity::FATAL } },
+	//close reason - no recovery possible
+	{ VK_ERROR_OUT_OF_DEVICE_MEMORY,  { "Device memory (VRAM) exhausted",        Severity::FATAL } },
+	//close reason - driver crash or corrupted system files
+	{ VK_ERROR_INITIALIZATION_FAILED, { "Initialization failed",                 Severity::FATAL } },
+	//close reason - hardware connection is severed or unstable, cannot render anymore
+	{ VK_ERROR_DEVICE_LOST,           { "Device lost",                           Severity::FATAL } },
+	//instead of closing - retry mapping or switch to a different memory type
+	{ VK_ERROR_MEMORY_MAP_FAILED,     { "Memory mapping failed",                 Severity::WARNING } },
+	//close reason - critical logic error
+	{ VK_ERROR_LAYER_NOT_PRESENT,     { "Required layer missing",                Severity::FATAL } },
+	//close reason - critical logic error
+	{ VK_ERROR_EXTENSION_NOT_PRESENT, { "Required extension missing",            Severity::FATAL } },
+	//close reason - critical logic error
+	{ VK_ERROR_FEATURE_NOT_PRESENT,   { "Required feature unsupported",          Severity::FATAL } },
+	//close reason - critical logic error
+	{ VK_ERROR_INCOMPATIBLE_DRIVER,   { "Missing or incompatible Vulkan driver", Severity::FATAL } },
+	//instead of closing - prevent creating new objects
+	{ VK_ERROR_TOO_MANY_OBJECTS,      { "Too many resources created",            Severity::WARNING } },
+	//instead of closing - try an alternative or fallback format
+	{ VK_ERROR_FORMAT_NOT_SUPPORTED,  { "Texture/format not supported",          Severity::WARNING } },
+	//instead of closing - try to shrink the pool, migrate memory or reallocate
+	{ VK_ERROR_FRAGMENTED_POOL,       { "Fragmented memory pool",                Severity::WARNING } },
+	//close reason - unknown and potentially fatal internal Vulkan error
+	{ VK_ERROR_UNKNOWN,               { "Unknown error",                         Severity::FATAL } },
+	
+	//close reason - the validation layers found a bug, can lead to corrupted graphics and crashes
+	{ VK_ERROR_VALIDATION_FAILED,                            { "Validation failed (layer error)",                        Severity::FATAL } },
+	//close reason - applications managed memory is drained, cannot allocate any more objects
+	{ VK_ERROR_OUT_OF_POOL_MEMORY,                           { "Allocation pool exhausted",                              Severity::FATAL } },
+	//close reason - OS/driver received garbage data, continuing will cause immediate instability
+	{ VK_ERROR_INVALID_EXTERNAL_HANDLE,                      { "Invalid external handle passed",                         Severity::FATAL } },
+	//close reason - invalid capture data, you can't capture that frame
+	{ VK_ERROR_INVALID_OPAQUE_CAPTURE_ADDRESS,               { "Invalid opaque capture address",                         Severity::FATAL } },
+	//instead of closing - try to migrate existing memory to a new pool or shrink/expand pools
+	{ VK_ERROR_FRAGMENTATION,                                { "Memory pool too fragmented to allocate",                 Severity::WARNING } },
+	{ VK_PIPELINE_COMPILE_REQUIRED,                          { "Shader requires recompilation",                          Severity::INFO } },
+	//close reason - the driver forbade the operation
+	{ VK_ERROR_NOT_PERMITTED,                                { "Operation not permitted by driver",                      Severity::FATAL } },
+	{ VK_ERROR_SURFACE_LOST_KHR,                             { "Surface lost (window closed/minimized) (KHR)",           Severity::WARNING } },
+	{ VK_ERROR_NATIVE_WINDOW_IN_USE_KHR,                     { "Native window still in use (KHR)",                       Severity::INFO } },
+	{ VK_SUBOPTIMAL_KHR,                                     { "Image suboptimal (re-acquire swapchain required) (KHR)", Severity::WARNING } },
+	{ VK_ERROR_OUT_OF_DATE_KHR,                              { "Surface out of date (window resized) (KHR)",             Severity::WARNING } },
+	//instead of closing - ignore or retry on different monitor, treat as fatal at initialization
+	{ VK_ERROR_INCOMPATIBLE_DISPLAY_KHR,                     { "Display incompatible with requested config (KHR)",       Severity::WARNING } },
+	//close reason - the shader binary is bad, the driver won't let it run
+	{ VK_ERROR_INVALID_SHADER_NV,                            { "Invalid NVidia shader program",                          Severity::FATAL } },
+	//close reason - texture format or usage is impossible, rendering will likely crash on the next draw call
+	{ VK_ERROR_IMAGE_USAGE_NOT_SUPPORTED_KHR,                { "Image usage not supported (KHR)",                        Severity::FATAL } },
+	//instead of closing - switch plane layout
+	{ VK_ERROR_VIDEO_PICTURE_LAYOUT_NOT_SUPPORTED_KHR,       { "Video picture layout unsupported (KHR)",                 Severity::WARNING } },
+	//instead of closing - switch to different operation
+	{ VK_ERROR_VIDEO_PROFILE_OPERATION_NOT_SUPPORTED_KHR,    { "Video profile operation not supported (KHR)",            Severity::WARNING } },
+	//instead of closing - change the container/profile
+	{ VK_ERROR_VIDEO_PROFILE_FORMAT_NOT_SUPPORTED_KHR,       { "Video profile format unsupported (KHR)",                 Severity::WARNING } },
+	//instead of closing - skip the file or use software decode
+	{ VK_ERROR_VIDEO_PROFILE_CODEC_NOT_SUPPORTED_KHR,        { "Video profile codec unsupported (KHR)",                  Severity::WARNING } },
+	//instead of closing - fall back to a lower profile
+	{ VK_ERROR_VIDEO_STD_VERSION_NOT_SUPPORTED_KHR,          { "Video standard version unsupported (KHR)",               Severity::WARNING } },
+	//instead of closing - reset to default DRM layout
+	{ VK_ERROR_INVALID_DRM_FORMAT_MODIFIER_PLANE_LAYOUT_EXT, { "Invalid DRM plane layout (EXT)",                         Severity::WARNING } },
+	//instead of closing - try to wait or retry the operation
+	{ VK_ERROR_PRESENT_TIMING_QUEUE_FULL_EXT,                { "Presentation timing queue full (EXT)",                   Severity::WARNING } },
+	//close reason - the app has lost control of the display surface
+	{ VK_ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT,          { "Fullscreen exclusive mode lost (EXT)",                   Severity::FATAL } },
+	{ VK_THREAD_IDLE_KHR,                                    { "Thread idle (KHR)",                                      Severity::INFO } },
+	{ VK_THREAD_DONE_KHR,                                    { "Thread completed (KHR)",                                 Severity::INFO } },
+	{ VK_OPERATION_DEFERRED_KHR,                             { "Operation deferred (KHR)",                               Severity::INFO } },
+	{ VK_OPERATION_NOT_DEFERRED_KHR,                         { "Operation not deferred (KHR)",                           Severity::INFO } },
+	//instead of closing - resize the stream
+	{ VK_ERROR_INVALID_VIDEO_STD_PARAMETERS_KHR,             { "Invalid video standard parameters (KHR)",                Severity::WARNING } },
+	//close reason - compression buffer is exhausted because of severe memory pressure, can lead to texture corruption
+	{ VK_ERROR_COMPRESSION_EXHAUSTED_EXT,                    { "Compression memory exhausted (EXT)",                     Severity::FATAL } },
+	//close reason - the shader binary is bad, the driver won't let it run
+	{ VK_INCOMPATIBLE_SHADER_BINARY_EXT,                     { "Incompatible shader binary (EXT)",                       Severity::FATAL } },
+	{ VK_PIPELINE_BINARY_MISSING_KHR,                        { "Missing pipeline binary (KHR)",                          Severity::INFO } },
+	//close reason - no space left in virtual/disk memory for this operation
+	{ VK_ERROR_NOT_ENOUGH_SPACE_KHR,                         { "Insufficient space for operation (KHR)",                 Severity::FATAL } },
 
-    //duplicates
+	//duplicates
 
-    //close reason - the validation layers found a bug, can lead to corrupted graphics and crashes
-    { VK_ERROR_VALIDATION_FAILED_EXT,              { "Validation failed (layer error) (EXT)",        Severity::FATAL } },
-    //close reason - applications managed memory is drained, cannot allocate any more objects
-    { VK_ERROR_OUT_OF_POOL_MEMORY_KHR,             { "Allocation pool exhausted (KHR)",              Severity::FATAL } },
-    //close reason - OS/driver received garbage data, continuing will cause immediate instability
-    { VK_ERROR_INVALID_EXTERNAL_HANDLE_KHR,        { "Invalid external handle passed (EXT)",         Severity::FATAL } },
-    //instead of closing - try to migrate existing memory to a new pool or shrink/expand pools
-    { VK_ERROR_FRAGMENTATION_EXT,                  { "Memory pool too fragmented to allocate (EXT)", Severity::WARNING } },
-    //close reason - the driver forbade the operation
-    { VK_ERROR_NOT_PERMITTED_EXT,                  { "Operation not permitted by driver (EXT)",      Severity::FATAL } },
-    //close reason - the driver forbade the operation
-    { VK_ERROR_NOT_PERMITTED_KHR,                  { "Operation not permitted by driver (KHR)",      Severity::FATAL } },
-    //close reason - invalid capture data, you can't capture that frame
-    { VK_ERROR_INVALID_DEVICE_ADDRESS_EXT,         { "Invalid opaque capture address (EXT)",         Severity::FATAL } },
-    //close reason - invalid capture data, you can't capture that frame
-    { VK_ERROR_INVALID_OPAQUE_CAPTURE_ADDRESS_KHR, { "Invalid opaque capture address (KHR)",         Severity::FATAL } },
-    { VK_PIPELINE_COMPILE_REQUIRED_EXT,            { "Shader requires recompilation (EXT)",          Severity::INFO } },
-    { VK_ERROR_PIPELINE_COMPILE_REQUIRED_EXT,      { "Shader requires recompilation (EXT)",          Severity::INFO } },
-    //close reason - the shader binary is bad, the driver won't let it run
-    { VK_ERROR_INCOMPATIBLE_SHADER_BINARY_EXT,     { "Incompatible shader binary (EXT)",             Severity::FATAL } }
+	//close reason - the validation layers found a bug, can lead to corrupted graphics and crashes
+	{ VK_ERROR_VALIDATION_FAILED_EXT,              { "Validation failed (layer error) (EXT)",        Severity::FATAL } },
+	//close reason - applications managed memory is drained, cannot allocate any more objects
+	{ VK_ERROR_OUT_OF_POOL_MEMORY_KHR,             { "Allocation pool exhausted (KHR)",              Severity::FATAL } },
+	//close reason - OS/driver received garbage data, continuing will cause immediate instability
+	{ VK_ERROR_INVALID_EXTERNAL_HANDLE_KHR,        { "Invalid external handle passed (EXT)",         Severity::FATAL } },
+	//instead of closing - try to migrate existing memory to a new pool or shrink/expand pools
+	{ VK_ERROR_FRAGMENTATION_EXT,                  { "Memory pool too fragmented to allocate (EXT)", Severity::WARNING } },
+	//close reason - the driver forbade the operation
+	{ VK_ERROR_NOT_PERMITTED_EXT,                  { "Operation not permitted by driver (EXT)",      Severity::FATAL } },
+	//close reason - the driver forbade the operation
+	{ VK_ERROR_NOT_PERMITTED_KHR,                  { "Operation not permitted by driver (KHR)",      Severity::FATAL } },
+	//close reason - invalid capture data, you can't capture that frame
+	{ VK_ERROR_INVALID_DEVICE_ADDRESS_EXT,         { "Invalid opaque capture address (EXT)",         Severity::FATAL } },
+	//close reason - invalid capture data, you can't capture that frame
+	{ VK_ERROR_INVALID_OPAQUE_CAPTURE_ADDRESS_KHR, { "Invalid opaque capture address (KHR)",         Severity::FATAL } },
+	{ VK_PIPELINE_COMPILE_REQUIRED_EXT,            { "Shader requires recompilation (EXT)",          Severity::INFO } },
+	{ VK_ERROR_PIPELINE_COMPILE_REQUIRED_EXT,      { "Shader requires recompilation (EXT)",          Severity::INFO } },
+	//close reason - the shader binary is bad, the driver won't let it run
+	{ VK_ERROR_INCOMPATIBLE_SHADER_BINARY_EXT,     { "Incompatible shader binary (EXT)",             Severity::FATAL } }
 };
 
 static string GetVkResultMessage(int result)
 {
-    if (!vkResultData.contains((VkResult)result))
-    {
-        Log::Print(
-            "Vulkan result code '" + to_string(result) + "' is invalid!",
-            "KW_VULKAN",
-            LogType::LOG_WARNING);
+	if (!vkResultData.contains((VkResult)result))
+	{
+		Log::Print(
+			"Vulkan result code '" + to_string(result) + "' is invalid!",
+			"KW_VULKAN",
+			LogType::LOG_WARNING);
 
-        return {};
-    }
+		return {};
+	}
 
-    return vkResultData[(VkResult)result].message;
+	return vkResultData[(VkResult)result].message;
 }
 
 static bool ContainsCrashWorthyError(string_view message)
@@ -292,7 +292,7 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL DebugCallback(
 
 namespace KalaWindow::Graphics
 {
-    //
+	//
 	// GLOBAL
 	//
 
@@ -389,9 +389,9 @@ namespace KalaWindow::Graphics
 			LogType::LOG_SUCCESS);
 	}
 
-    VkInstance VulkanContext::GetInstance()
-    {
-        if (!isInitialized)
+	VkInstance VulkanContext::GetInstance()
+	{
+		if (!isInitialized)
 		{
 			Log::Print(
 				"Failed to get Vulkan instance because global Vulkan has not been initialized!",
@@ -411,12 +411,12 @@ namespace KalaWindow::Graphics
 			return nullptr;
 		}
 
-        return instance;
-    }
+		return instance;
+	}
 
 	void VulkanContext::Initialize()
-    {
-        u32 currentVersion{};
+	{
+		u32 currentVersion{};
 		VkResult result = vkEnumerateInstanceVersion(&currentVersion);
 		
 		if (result != VK_SUCCESS)
@@ -424,7 +424,7 @@ namespace KalaWindow::Graphics
 			KalaWindowCore::ForceClose(
 				"KalaWindow Vulkan error",
 				"Failed to check Vulkan version! Reason: " + GetVkResultMessage(result));
-    	}
+		}
 
 		u32 requiredVersion{};
 		switch (vulkanVersion)
@@ -456,32 +456,32 @@ namespace KalaWindow::Graphics
 				"Vulkan " + to_string(major) + "." + to_string(minor) + " is not supported on this system!");
 		}
 
-        VkApplicationInfo appInfo{};
-        appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+		VkApplicationInfo appInfo{};
+		appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
 
-        appInfo.pApplicationName = Window_Global::GetAppName().c_str();
-        appInfo.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
+		appInfo.pApplicationName = Window_Global::GetAppName().c_str();
+		appInfo.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
 
-        appInfo.pEngineName = Window_Global::GetAppName().c_str();
-        appInfo.engineVersion = VK_MAKE_VERSION(1, 0, 0);
-        appInfo.apiVersion = requiredVersion;
+		appInfo.pEngineName = Window_Global::GetAppName().c_str();
+		appInfo.engineVersion = VK_MAKE_VERSION(1, 0, 0);
+		appInfo.apiVersion = requiredVersion;
 
-        VkInstanceCreateInfo createInfo{};
-        createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
-        createInfo.pApplicationInfo = &appInfo;
+		VkInstanceCreateInfo createInfo{};
+		createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+		createInfo.pApplicationInfo = &appInfo;
 
-        extensions.push_back("VK_KHR_surface");
-        extensions.push_back("VK_KHR_xlib_surface");
-        extensions.push_back("VK_EXT_debug_utils");
+		extensions.push_back("VK_KHR_surface");
+		extensions.push_back("VK_KHR_xlib_surface");
+		extensions.push_back("VK_EXT_debug_utils");
 
 		vector<const char*> finalExtensions(extensions.size());
 		for (size_t i = 0; i < extensions.size(); ++i)
-        {
-            finalExtensions[i] = extensions[i].c_str();
-        }
+		{
+			finalExtensions[i] = extensions[i].c_str();
+		}
 
-        createInfo.enabledExtensionCount = scast<u32>(finalExtensions.size());
-        createInfo.ppEnabledExtensionNames = finalExtensions.data();
+		createInfo.enabledExtensionCount = scast<u32>(finalExtensions.size());
+		createInfo.ppEnabledExtensionNames = finalExtensions.data();
 
 		VkDebugUtilsMessengerCreateInfoEXT debugInfo{};
 		debugInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
@@ -542,18 +542,18 @@ namespace KalaWindow::Graphics
 		createInfo.pNext = &debugInfo;
 #endif
 
-        result = vkCreateInstance(
-            &createInfo,
-            nullptr,
-            &instance);
-            
-        if (result != VK_SUCCESS)
-        {
+		result = vkCreateInstance(
+			&createInfo,
+			nullptr,
+			&instance);
+			
+		if (result != VK_SUCCESS)
+		{
 			KalaWindowCore::ForceClose(
 				"KalaWindow Vulkan error",
 				"Failed to create global Vulkan because vkCreateInstance failed! "
 				"Reason: " + GetVkResultMessage(result));
-        }
+		}
 			
 		auto func = (PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(
 			instance, "vkCreateDebugUtilsMessengerEXT");
@@ -582,14 +582,14 @@ namespace KalaWindow::Graphics
 			}
 		}
 
-        Log::Print(
+		Log::Print(
 			"Initialized global Vulkan context!",
 			"KW_VULKAN",
 			LogType::LOG_SUCCESS);
 
 		isInitialized = true;
-    }
-    bool VulkanContext::IsInitialized() { return isInitialized; }
+	}
+	bool VulkanContext::IsInitialized() { return isInitialized; }
 
 	VulkanContext* VulkanContext::InitializeInstance(u32 windowID)
 	{
@@ -602,17 +602,17 @@ namespace KalaWindow::Graphics
 				"Failed to initialize Vulkan context because of invalid window! Reason: " + err);
 		}
 
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
 		const WindowData& windowData = w->GetWindowData();
 
-        if (!globalData.display
+		if (!globalData.display
 			|| !windowData.window)
-        {
-            KalaWindowCore::ForceClose(
+		{
+			KalaWindowCore::ForceClose(
 				"KalaWindow Vulkan error",
 				"Failed to initialize Vulkan context "
 				"because the display or window handle for window '" + to_string(windowID) + "' was invalid!");
-        }
+		}
 
 		Display* display = ToVar<Display*>(globalData.display);
 		Window window = ToVar<Window>(windowData.window);
@@ -622,22 +622,22 @@ namespace KalaWindow::Graphics
 		info.dpy = display;
 		info.window = window;
 
-        VkSurfaceKHR surface{};
+		VkSurfaceKHR surface{};
 
-        if (vkCreateXlibSurfaceKHR(
-            instance,
-            &info,
-            nullptr,
-            &surface) != VK_SUCCESS)
-        {
+		if (vkCreateXlibSurfaceKHR(
+			instance,
+			&info,
+			nullptr,
+			&surface) != VK_SUCCESS)
+		{
 			KalaWindowCore::ForceClose(
 				"KalaWindow Vulkan error",
 				"Failed to create Vulkan surface for window '" + to_string(w->GetID()) + "'!");
 
 			return nullptr;
-        }
+		}
 
-        u32 newID = KalaWindowCore::GetGlobalID() + 1;
+		u32 newID = KalaWindowCore::GetGlobalID() + 1;
 		KalaWindowCore::SetGlobalID(newID);
 
 		VulkanContext* contPtr{};
@@ -653,7 +653,7 @@ namespace KalaWindow::Graphics
 		contPtr->windowID = windowID;
 
 		w->graphicsContextID = newID;
-        contPtr->surface = surface;
+		contPtr->surface = surface;
 
 		Log::Print(
 			"Created new Vulkan context '" + to_string(newID) + "' for window '" + to_string(w->GetID()) + "'!",
@@ -661,12 +661,12 @@ namespace KalaWindow::Graphics
 			LogType::LOG_SUCCESS);
 
 		return contPtr;
-    }
+	}
 
 	u32 VulkanContext::GetID() const { return ID; }
 	u32 VulkanContext::GetWindowID() const { return windowID; }
 
-    VkSurfaceKHR VulkanContext::GetSurface() const { return surface; }
+	VkSurfaceKHR VulkanContext::GetSurface() const { return surface; }
 
 	void VulkanContext::Destroy()
 	{ 
@@ -679,7 +679,7 @@ namespace KalaWindow::Graphics
 		}
 	}
 
-    VulkanContext::~VulkanContext()
+	VulkanContext::~VulkanContext()
 	{
 		ProcessWindow* w{};
 		string err = ProcessWindow::GetRegistry().GetContent(windowID, w);

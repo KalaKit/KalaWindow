@@ -1114,8 +1114,8 @@ namespace KalaWindow::Core
 
 						//SMBIOS structure ends with two consecutive NULL bytes
 						while (next + 1 < end
-							   && !(next[0] == 0
-							   && next[1] == 0))
+							&& !(next[0] == 0
+							&& next[1] == 0))
 						{
 							++next;
 						}

@@ -56,12 +56,12 @@ static constexpr int SUCCESS_XGETWINDOWPROPERTY = 0;
 static constexpr int SUCCESS_XSENDEVENT = 1;
 
 static void ForceClose(
-    string_view action,
-    string_view reason)
+	string_view action,
+	string_view reason)
 {
-    KalaWindowCore::ForceClose(
-        "KalaWindow window error",
-        "Failed to " + string(action) + " because " + string(reason));
+	KalaWindowCore::ForceClose(
+		"KalaWindow window error",
+		"Failed to " + string(action) + " because " + string(reason));
 }
 
 namespace KalaWindow::Graphics
@@ -70,28 +70,28 @@ namespace KalaWindow::Graphics
 
 	KalaWindowRegistry<ProcessWindow>& ProcessWindow::GetRegistry() { return registry; }
 
-    ProcessWindow* ProcessWindow::Initialize(
+	ProcessWindow* ProcessWindow::Initialize(
 		string_view title,
 		vec2 pos,
 		vec2 size,
 		ProcessWindow* parentWindow)
-    {
-        bool outResult{};
-        string err = IsStringInRange(
-            title, 
-            MIN_NAME_LENGTH, 
-            MAX_NAME_LENGTH,
-            outResult);
+	{
+		bool outResult{};
+		string err = IsStringInRange(
+			title, 
+			MIN_NAME_LENGTH, 
+			MAX_NAME_LENGTH,
+			outResult);
 
-        if (!err.empty())
-        {
+		if (!err.empty())
+		{
 			Log::Print(
 				"Failed to create window! Reason: " + err,
 				"KW_WINDOW",
 				LogType::LOG_WARNING);
 
 			return nullptr;
-        }
+		}
 		if (!outResult)
 		{
 			Log::Print(
@@ -103,23 +103,23 @@ namespace KalaWindow::Graphics
 		}
 
 		if (!Window_Global::IsInitialized()) Window_Global::Initialize();
-        if (!VulkanContext::IsInitialized()) VulkanContext::Initialize();
+		if (!VulkanContext::IsInitialized()) VulkanContext::Initialize();
 
-        size = kclamp(size, MIN_WINDOW_SIZE, MAX_WINDOW_SIZE);
+		size = kclamp(size, MIN_WINDOW_SIZE, MAX_WINDOW_SIZE);
 
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
-            ForceClose(
-                "create window '" + string(title) + "'",
-                "the attached display was invalid!");
-        }
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
+			ForceClose(
+				"create window '" + string(title) + "'",
+				"the attached display was invalid!");
+		}
 
-        u32 newID = KalaWindowCore::GetGlobalID() + 1;
+		u32 newID = KalaWindowCore::GetGlobalID() + 1;
 		KalaWindowCore::SetGlobalID(newID);
 
 		ProcessWindow* windowPtr{};
-        err = registry.AddContent(newID, windowPtr);
+		err = registry.AddContent(newID, windowPtr);
 		if (!err.empty())
 		{
 			KalaWindowCore::ForceClose(
@@ -127,127 +127,127 @@ namespace KalaWindow::Graphics
 				"Failed to initialize window! Reason: " + err);
 		}
 
-        Display* display = ToVar<Display*>(globalData.display);
+		Display* display = ToVar<Display*>(globalData.display);
 
-        Window root = ToVar<Window>(globalData.window_root);
+		Window root = ToVar<Window>(globalData.window_root);
 
-        XIM xim = ToVar<XIM>(globalData.xim);
+		XIM xim = ToVar<XIM>(globalData.xim);
 
-        XSetWindowAttributes attrs{};
-        attrs.background_pixmap = None;
-        attrs.border_pixel = 0;
+		XSetWindowAttributes attrs{};
+		attrs.background_pixmap = None;
+		attrs.border_pixel = 0;
 
-        Window window = XCreateWindow(
-            display,
-            root,
-            pos.x,
-            pos.y,
-            size.x,
-            size.y,
-            0,
-            CopyFromParent,
-            InputOutput,
-            CopyFromParent,
-            CWBackPixmap | CWBorderPixel,
-            &attrs);
+		Window window = XCreateWindow(
+			display,
+			root,
+			pos.x,
+			pos.y,
+			size.x,
+			size.y,
+			0,
+			CopyFromParent,
+			InputOutput,
+			CopyFromParent,
+			CWBackPixmap | CWBorderPixel,
+			&attrs);
 
-        //flush now and detect errors via ErrorHandler
-        XSync(display, False);
+		//flush now and detect errors via ErrorHandler
+		XSync(display, False);
 
-        XIC xic = XCreateIC(
-            xim,
-            XNInputStyle,
-            XIMPreeditNothing | XIMStatusNothing,
-            XNClientWindow, window,
-            XNFocusWindow, window,
-            nullptr);
+		XIC xic = XCreateIC(
+			xim,
+			XNInputStyle,
+			XIMPreeditNothing | XIMStatusNothing,
+			XNClientWindow, window,
+			XNFocusWindow, window,
+			nullptr);
 
-        if (!xic)
-        {
-            ForceClose(
-                "create window '" + string(title) + "'",
-                "XCreateIC failed!");
-        }
+		if (!xic)
+		{
+			ForceClose(
+				"create window '" + string(title) + "'",
+				"XCreateIC failed!");
+		}
 
-        //set task manager title via PID
-        u32 pid = scast<u32>(getpid());
-        Atom pidAtom = ToVar<Atom>(globalData.atom_net_wm_pid);
+		//set task manager title via PID
+		u32 pid = scast<u32>(getpid());
+		Atom pidAtom = ToVar<Atom>(globalData.atom_net_wm_pid);
 
-        if (pidAtom == None)
-        {
-            ForceClose(
-                "create window '" + string(title) + "'",
-                "pidAtom was invalid!");
-        }
+		if (pidAtom == None)
+		{
+			ForceClose(
+				"create window '" + string(title) + "'",
+				"pidAtom was invalid!");
+		}
 
-        XChangeProperty(
-            display,
-            window,
-            pidAtom,
-            XA_CARDINAL,
-            32,
-            PropModeReplace,
-            rcast<unsigned char*>(&pid),
-            1);
+		XChangeProperty(
+			display,
+			window,
+			pidAtom,
+			XA_CARDINAL,
+			32,
+			PropModeReplace,
+			rcast<unsigned char*>(&pid),
+			1);
 
-        Atom atom_wm_delete = ToVar<Atom>(globalData.atom_wm_delete);
+		Atom atom_wm_delete = ToVar<Atom>(globalData.atom_wm_delete);
 
-        if (display == nullptr 
-            || window == None
-            || atom_wm_delete == None)
-        {
-            Log::Print(
-                "PRE-CHECK FAILED: display=" + to_string(display != nullptr)
-                + " window=" + to_string(window)
-                + " atom=" + to_string(atom_wm_delete),
-                "KW_WINDOW",
-                LogType::LOG_ERROR,
-                2);
-        }
+		if (display == nullptr 
+			|| window == None
+			|| atom_wm_delete == None)
+		{
+			Log::Print(
+				"PRE-CHECK FAILED: display=" + to_string(display != nullptr)
+				+ " window=" + to_string(window)
+				+ " atom=" + to_string(atom_wm_delete),
+				"KW_WINDOW",
+				LogType::LOG_ERROR,
+				2);
+		}
 
-        XSetWMProtocols(
-            display,
-            window,
-            &atom_wm_delete,
-            1);
+		XSetWMProtocols(
+			display,
+			window,
+			&atom_wm_delete,
+			1);
 
-        //allow events
-        XSelectInput(
-            display,
-            window,
-            ExposureMask
-            | StructureNotifyMask
-            | PropertyChangeMask
-            | FocusChangeMask
-            | EnterWindowMask
-            | LeaveWindowMask
-            | KeyPressMask
-            | KeyReleaseMask
-            | ButtonPressMask
-            | ButtonReleaseMask
-            | PointerMotionMask);
+		//allow events
+		XSelectInput(
+			display,
+			window,
+			ExposureMask
+			| StructureNotifyMask
+			| PropertyChangeMask
+			| FocusChangeMask
+			| EnterWindowMask
+			| LeaveWindowMask
+			| KeyPressMask
+			| KeyReleaseMask
+			| ButtonPressMask
+			| ButtonReleaseMask
+			| PointerMotionMask);
 
-        WindowData newWindowStruct{};
+		WindowData newWindowStruct{};
 
-        newWindowStruct.window = FromVar(window);
-        newWindowStruct.xic = FromVar(xic);
+		newWindowStruct.window = FromVar(window);
+		newWindowStruct.xic = FromVar(xic);
 
-        windowPtr->windowData = newWindowStruct;
+		windowPtr->windowData = newWindowStruct;
 
-        windowPtr->SetTitle(string(title));
+		windowPtr->SetTitle(string(title));
 		windowPtr->ID = newID;
 
-        windowPtr->SetWindowClass(string(title));
+		windowPtr->SetWindowClass(string(title));
 
-        windowPtr->pos = pos;
-        windowPtr->size = size;
+		windowPtr->pos = pos;
+		windowPtr->size = size;
 
 		windowPtr->oldPos = pos;
 		windowPtr->oldSize = size;
 
-        if (parentWindow)
-        {
-            const vector<ProcessWindow*>& content = registry.GetAllContent();
+		if (parentWindow)
+		{
+			const vector<ProcessWindow*>& content = registry.GetAllContent();
 
 			if (find(content.begin(),
 				content.end(),
@@ -256,97 +256,97 @@ namespace KalaWindow::Graphics
 			{
 				ForceClose(
 					"create child window '" + string(title) + "'",
-                    "parent window was invalid!");
+					"parent window was invalid!");
 			}
 
-            Window parentWindowRef = ToVar<Window>(parentWindow->GetWindowData().window);
+			Window parentWindowRef = ToVar<Window>(parentWindow->GetWindowData().window);
 
-            if (!parentWindowRef)
-            {
+			if (!parentWindowRef)
+			{
 				ForceClose(
 					"create child window '" + string(title) + "'",
-                    "parent window '" + to_string(parentWindow->GetID()) + "' handle is invalid!");
-            }
+					"parent window '" + to_string(parentWindow->GetID()) + "' handle is invalid!");
+			}
 
 			parentWindow->childIDs.push_back(newID);
 			windowPtr->parentID = parentWindow->ID;
-        }
+		}
 
-        //do not display child window in taskbar
-        if (windowPtr->parentID != UINT32_MAX)
-        {
-            Atom skipTaskbar = ToVar<Atom>(globalData.atom_net_wm_state_skip_taskbar);
+		//do not display child window in taskbar
+		if (windowPtr->parentID != UINT32_MAX)
+		{
+			Atom skipTaskbar = ToVar<Atom>(globalData.atom_net_wm_state_skip_taskbar);
 
-            XChangeProperty(
-                display,
-                window,
-                ToVar<Atom>(globalData.atom_net_wm_state),
-                XA_ATOM,
-                32,
-                PropModeAppend,
-                (unsigned char*)&skipTaskbar,
-                1);
-        }
+			XChangeProperty(
+				display,
+				window,
+				ToVar<Atom>(globalData.atom_net_wm_state),
+				XA_ATOM,
+				32,
+				PropModeAppend,
+				(unsigned char*)&skipTaskbar,
+				1);
+		}
 
-        Atom xDndAware = ToVar<Atom>(globalData.atom_xDndAware);
-        unsigned long version = 5; //XDND version
+		Atom xDndAware = ToVar<Atom>(globalData.atom_xDndAware);
+		unsigned long version = 5; //XDND version
 
-        //declare as XDND drop target
-        XChangeProperty(
-            display,
-            window,
-            xDndAware,
-            XA_ATOM,
-            32,
-            PropModeReplace,
-            rcast<const unsigned char*>(&version),
-            1);
+		//declare as XDND drop target
+		XChangeProperty(
+			display,
+			window,
+			xDndAware,
+			XA_ATOM,
+			32,
+			PropModeReplace,
+			rcast<const unsigned char*>(&version),
+			1);
 
-        Atom xDndTypeList = ToVar<Atom>(globalData.atom_xDndTypeList);
-        Atom textUri      = ToVar<Atom>(globalData.atom_textUri);
+		Atom xDndTypeList = ToVar<Atom>(globalData.atom_xDndTypeList);
+		Atom textUri      = ToVar<Atom>(globalData.atom_textUri);
 
-        //advertise file-drop MIME type
-        XChangeProperty(
-            display,
-            window,
-            xDndTypeList,
-            XA_ATOM,
-            32,
-            PropModeReplace,
-            rcast<const unsigned char*>(&textUri),
-            1);
+		//advertise file-drop MIME type
+		XChangeProperty(
+			display,
+			window,
+			xDndTypeList,
+			XA_ATOM,
+			32,
+			PropModeReplace,
+			rcast<const unsigned char*>(&textUri),
+			1);
 
-        Atom netWmWindowType       = ToVar<Atom>(globalData.atom_net_wm_window_type);
-        Atom netWmWindowTypeNormal = ToVar<Atom>(globalData.atom_net_wm_window_type_normal);
+		Atom netWmWindowType       = ToVar<Atom>(globalData.atom_net_wm_window_type);
+		Atom netWmWindowTypeNormal = ToVar<Atom>(globalData.atom_net_wm_window_type_normal);
 
-        //declare window type
-        XChangeProperty(
-            display,
-            window,
-            netWmWindowType,
-            XA_ATOM,
-            32,
-            PropModeReplace,
-            rcast<const unsigned char*>(&netWmWindowTypeNormal),
-            1);
+		//declare window type
+		XChangeProperty(
+			display,
+			window,
+			netWmWindowType,
+			XA_ATOM,
+			32,
+			PropModeReplace,
+			rcast<const unsigned char*>(&netWmWindowTypeNormal),
+			1);
 
-        //show window
-        XMapWindow(
-            display,
-            window);
+		//show window
+		XMapWindow(
+			display,
+			window);
 
-        //flush now and detect errors via ErrorHandler
-        XSync(display, False);
+		//flush now and detect errors via ErrorHandler
+		XSync(display, False);
 
-        windowPtr->BringToFocus();
+		windowPtr->BringToFocus();
 
-        if (!Input::Initialize(windowPtr->ID))
+		if (!Input::Initialize(windowPtr->ID))
 		{
 			KalaWindowCore::ForceClose(
 				"KalaWindow window error",
 				"Failed to initialize window because input initialization failed!");
 		}
-        if (!VulkanContext::InitializeInstance(windowPtr->ID))
+		if (!VulkanContext::InitializeInstance(windowPtr->ID))
 		{
 			KalaWindowCore::ForceClose(
 				"KalaWindow window error",
@@ -359,75 +359,75 @@ namespace KalaWindow::Graphics
 			LogType::LOG_SUCCESS);
 
 		return windowPtr;
-    }
+	}
 
-    void ProcessWindow::Update(
-        const function<void()>& earlyGlobalUpdate,
-        const function<void()>& globalUpdate,
-        const function<void()>& lateGlobalUpdate)
+	void ProcessWindow::Update(
+		const function<void()>& earlyGlobalUpdate,
+		const function<void()>& globalUpdate,
+		const function<void()>& lateGlobalUpdate)
 	{
-        if (earlyGlobalUpdate) earlyGlobalUpdate();
+		if (earlyGlobalUpdate) earlyGlobalUpdate();
 
-        MessageLoop::ClearKeys();
+		MessageLoop::ClearKeys();
 
-        //X11 requires a message loop update that is separate from each process window
-        MessageLoop::Update();
+		//X11 requires a message loop update that is separate from each process window
+		MessageLoop::Update();
 
-        for (ProcessWindow* pw : registry.GetAllContent())
-        {
-            if (!pw)
-            {
-                KalaWindowCore::ForceClose(
-                    "KalaWindow window error",
-                    "Failed to update a window during window early global update because it was invalid!");
-            }
+		for (ProcessWindow* pw : registry.GetAllContent())
+		{
+			if (!pw)
+			{
+				KalaWindowCore::ForceClose(
+					"KalaWindow window error",
+					"Failed to update a window during window early global update because it was invalid!");
+			}
 
-            if (pw->earlyUpdateCallback) pw->earlyUpdateCallback();
+			if (pw->earlyUpdateCallback) pw->earlyUpdateCallback();
 
-            pw->UpdateIdleState();
+			pw->UpdateIdleState();
 
-            if (pw->updateCallback) pw->updateCallback();
-        }
+			if (pw->updateCallback) pw->updateCallback();
+		}
 
-        if (globalUpdate) globalUpdate();
+		if (globalUpdate) globalUpdate();
 
-        for (ProcessWindow* pw : registry.GetAllContent())
-        {
-            //ensure each window is still valid after user callback
-            if (!pw)
-            {
-                KalaWindowCore::ForceClose(
-                    "KalaWindow window error",
-                    "Failed to update a window during global update because it was invalid!");
-            }
+		for (ProcessWindow* pw : registry.GetAllContent())
+		{
+			//ensure each window is still valid after user callback
+			if (!pw)
+			{
+				KalaWindowCore::ForceClose(
+					"KalaWindow window error",
+					"Failed to update a window during global update because it was invalid!");
+			}
 
-            u32 inputID = pw->GetInputID();
-            Input* input{};
-            string err = Input::GetRegistry().GetContent(inputID, input);
-            if (!err.empty())
-            {
-                KalaWindowCore::ForceClose(
-                    "KalaWindow window error",
-                    "Failed to update input '" + to_string(inputID) 
-                    + "' under window '" + to_string(pw->GetID()) 
-                    + "' during window global update! Reason: " + err);
-            }
+			u32 inputID = pw->GetInputID();
+			Input* input{};
+			string err = Input::GetRegistry().GetContent(inputID, input);
+			if (!err.empty())
+			{
+				KalaWindowCore::ForceClose(
+					"KalaWindow window error",
+					"Failed to update input '" + to_string(inputID) 
+					+ "' under window '" + to_string(pw->GetID()) 
+					+ "' during window global update! Reason: " + err);
+			}
 
-            input->EndFrameUpdate();
+			input->EndFrameUpdate();
 
-            if (pw->lateUpdateCallback) pw->lateUpdateCallback();
-        }
+			if (pw->lateUpdateCallback) pw->lateUpdateCallback();
+		}
 
-        if (lateGlobalUpdate) lateGlobalUpdate();
-    }
+		if (lateGlobalUpdate) lateGlobalUpdate();
+	}
 
 	u32 ProcessWindow::GetID() const { return ID; }
-    u32 ProcessWindow::GetInputID() const { return inputID; }
+	u32 ProcessWindow::GetInputID() const { return inputID; }
 	u32 ProcessWindow::GetGraphicsContextID() const { return graphicsContextID; }
 
-    void ProcessWindow::SetDraggedFilesCallback(function<void(const vector<path>&, vec2)>&& newValue)
-    {
-        if (!newValue)
+	void ProcessWindow::SetDraggedFilesCallback(function<void(const vector<path>&, vec2)>&& newValue)
+	{
+		if (!newValue)
 		{
 			Log::Print(
 				"Failed to assign window '" + to_string(ID) + "' dragged files callback because it was empty!",
@@ -438,126 +438,126 @@ namespace KalaWindow::Graphics
 		}
 
 		draggedFilesCallback = std::move(newValue);
-    }
+	}
 	const vector<path>& ProcessWindow::GetLastDraggedFiles() const { return lastDraggedFiles; };
 	void ProcessWindow::ClearLastDraggedFiles() { lastDraggedFiles.clear(); };
 
-    string ProcessWindow::GetTitle() const
-    {
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
+	string ProcessWindow::GetTitle() const
+	{
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' title",
-                "the display handle was invalid!");
-        }
+				"the display handle was invalid!");
+		}
 
-        Display* display = ToVar<Display*>(globalData.display);
-        Window window = ToVar<Window>(windowData.window);
+		Display* display = ToVar<Display*>(globalData.display);
+		Window window = ToVar<Window>(windowData.window);
 
-        Atom atom_utf8 = ToVar<Atom>(globalData.atom_utf8);
-        Atom atom_net_wm_name = ToVar<Atom>(globalData.atom_net_wm_name);
+		Atom atom_utf8 = ToVar<Atom>(globalData.atom_utf8);
+		Atom atom_net_wm_name = ToVar<Atom>(globalData.atom_net_wm_name);
 
-        Atom actualType{};
-        int actualFormat{};
-        unsigned long nItems{};
-        unsigned long bytesAfter{};
-        unsigned char* prop{};
+		Atom actualType{};
+		int actualFormat{};
+		unsigned long nItems{};
+		unsigned long bytesAfter{};
+		unsigned char* prop{};
 
-        string title{};
+		string title{};
 
-        XRESULT = XGetWindowProperty(
-            display,
-            window,
-            atom_net_wm_name,
-            0,
-            (~0L),
-            False,
-            atom_utf8,
-            &actualType,
-            &actualFormat,
-            &nItems,
-            &bytesAfter,
-            &prop);
+		XRESULT = XGetWindowProperty(
+			display,
+			window,
+			atom_net_wm_name,
+			0,
+			(~0L),
+			False,
+			atom_utf8,
+			&actualType,
+			&actualFormat,
+			&nItems,
+			&bytesAfter,
+			&prop);
 
-        if (XRESULT != SUCCESS_XGETWINDOWPROPERTY)
-        {
+		if (XRESULT != SUCCESS_XGETWINDOWPROPERTY)
+		{
 			ForceClose(
 				"get window '" + to_string(ID) + " title",
-                "XGetWindowProperty failed! Result code: " + to_string(XRESULT));
-        }
+				"XGetWindowProperty failed! Result code: " + to_string(XRESULT));
+		}
 
-        if (!prop)
-        {
-            Log::Print(
-                "Failed to get window '" + to_string(ID) + "' title because prop was invalid!",
-                "KW_WINDOW",
-                LogType::LOG_ERROR,
-                2);
-        }
+		if (!prop)
+		{
+			Log::Print(
+				"Failed to get window '" + to_string(ID) + "' title because prop was invalid!",
+				"KW_WINDOW",
+				LogType::LOG_ERROR,
+				2);
+		}
 
-        title.assign(rcast<char*>(prop), nItems);
-        XFree(prop);
+		title.assign(rcast<char*>(prop), nItems);
+		XFree(prop);
 
-        return title;
-    }
-    void ProcessWindow::SetTitle(string_view newValue) const
-    {
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
+		return title;
+	}
+	void ProcessWindow::SetTitle(string_view newValue) const
+	{
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' title",
-                "the display handle was invalid!");
-        }
+				"the display handle was invalid!");
+		}
 
-        bool outResult{};
-        string err = IsStringInRange(
-            newValue, 
-            MIN_NAME_LENGTH, 
-            MAX_NAME_LENGTH,
-            outResult);
+		bool outResult{};
+		string err = IsStringInRange(
+			newValue, 
+			MIN_NAME_LENGTH, 
+			MAX_NAME_LENGTH,
+			outResult);
 
-        if (!err.empty())
-        {
+		if (!err.empty())
+		{
 			Log::Print(
 				"Failed to set window '" + to_string(ID) + "' title! Reason: " + err,
 				"KW_WINDOW",
 				LogType::LOG_WARNING);
 
 			return;
-        }
+		}
 		if (!outResult)
 		{
 			Log::Print(
 				"Failed to set window '" + to_string(ID) + "' title "
-                "because the new title was out of range!",
+				"because the new title was out of range!",
 				"KW_WINDOW",
 				LogType::LOG_WARNING);
 
 			return;
 		}
 
-        string value(newValue);
-        Display* display = ToVar<Display*>(globalData.display);
+		string value(newValue);
+		Display* display = ToVar<Display*>(globalData.display);
 
-        Atom net_wm_name = ToVar<Atom>(globalData.atom_net_wm_name);
-        Atom utf8 = ToVar<Atom>(globalData.atom_utf8);
+		Atom net_wm_name = ToVar<Atom>(globalData.atom_net_wm_name);
+		Atom utf8 = ToVar<Atom>(globalData.atom_utf8);
 
-        XStoreName(
-            display, 
-            windowData.window, 
-            value.c_str());
+		XStoreName(
+			display, 
+			windowData.window, 
+			value.c_str());
 
-        XChangeProperty(
-            display,
-            windowData.window,
-            net_wm_name,
-            utf8,
-            8,
-            PropModeReplace,
-            rcast<const unsigned char*>(value.c_str()),
-            value.size());
+		XChangeProperty(
+			display,
+			windowData.window,
+			net_wm_name,
+			utf8,
+			8,
+			PropModeReplace,
+			rcast<const unsigned char*>(value.c_str()),
+			value.size());
 
 		if (Window_Global::IsVerboseLoggingEnabled())
 		{
@@ -566,87 +566,87 @@ namespace KalaWindow::Graphics
 				"KW_WINDOW",
 				LogType::LOG_VERBOSE);
 		}
-    }
+	}
 
-    void ProcessWindow::BringToFocus()
-    {
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
+	void ProcessWindow::BringToFocus()
+	{
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
 			ForceClose(
 				"bring window '" + to_string(ID) + "' to focus",
-                "the display handle was invalid!");
-        }
+				"the display handle was invalid!");
+		}
 
-        //skip if already focused
-        if (isFocused) return;
+		//skip if already focused
+		if (isFocused) return;
 
-        Display* display = ToVar<Display*>(Window_Global::GetGlobalData().display);
-        Window window = ToVar<Window>(windowData.window);
+		Display* display = ToVar<Display*>(Window_Global::GetGlobalData().display);
+		Window window = ToVar<Window>(windowData.window);
 
-        Atom atom_net_active_window = ToVar<Atom>(Window_Global::GetGlobalData().atom_net_active_window);
+		Atom atom_net_active_window = ToVar<Atom>(Window_Global::GetGlobalData().atom_net_active_window);
 
-        XEvent xev{};
-        xev.type = ClientMessage;
-        xev.xclient.window = window;
-        xev.xclient.message_type = atom_net_active_window;
-        xev.xclient.format = 32;
-        xev.xclient.data.l[0] = 2;
-        xev.xclient.data.l[1] = CurrentTime;
+		XEvent xev{};
+		xev.type = ClientMessage;
+		xev.xclient.window = window;
+		xev.xclient.message_type = atom_net_active_window;
+		xev.xclient.format = 32;
+		xev.xclient.data.l[0] = 2;
+		xev.xclient.data.l[1] = CurrentTime;
 
-        XRESULT = XSendEvent(
-            display,
-            window,
-            False,
-            SubstructureRedirectMask
-            | SubstructureNotifyMask,
-            &xev);
+		XRESULT = XSendEvent(
+			display,
+			window,
+			False,
+			SubstructureRedirectMask
+			| SubstructureNotifyMask,
+			&xev);
 
-        if (XRESULT != SUCCESS_XSENDEVENT)
-        {
-            ForceClose(
-                "bring window '" + to_string(ID) + "' to focus",
-                "XSendEvent failed! Result code: " + to_string(XRESULT));
-        }
+		if (XRESULT != SUCCESS_XSENDEVENT)
+		{
+			ForceClose(
+				"bring window '" + to_string(ID) + "' to focus",
+				"XSendEvent failed! Result code: " + to_string(XRESULT));
+		}
 
-        XSetICFocus(ToVar<XIC>(windowData.xic));
-        XFlush(display);
-    }
+		XSetICFocus(ToVar<XIC>(windowData.xic));
+		XFlush(display);
+	}
 
-    vec2 ProcessWindow::GetSize() const { return size; }
-    void ProcessWindow::SetSize(vec2 newSize)
-    {
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
+	vec2 ProcessWindow::GetSize() const { return size; }
+	void ProcessWindow::SetSize(vec2 newSize)
+	{
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' size",
-                "the display handle was invalid!");
-        }
+				"the display handle was invalid!");
+		}
 
 		vec2 oldSize = size;
 		if (isnear(oldSize, newSize))
-        {
+		{
 			Log::Print(
 				"Failed to set window '" + to_string(ID) + "' size because it is already the same size!",
 				"KW_WINDOW",
 				LogType::LOG_WARNING);
 
-            return;
-        }
+			return;
+		}
 
-        newSize = kclamp(newSize, minSize, maxSize);
+		newSize = kclamp(newSize, minSize, maxSize);
 
-        Display* display = ToVar<Display*>(globalData.display);
-        Window window = ToVar<Window>(windowData.window);
+		Display* display = ToVar<Display*>(globalData.display);
+		Window window = ToVar<Window>(windowData.window);
 
-        XResizeWindow(
-            display,
-            window,
-            scast<int>(newSize.x),
-            scast<int>(newSize.y));
+		XResizeWindow(
+			display,
+			window,
+			scast<int>(newSize.x),
+			scast<int>(newSize.y));
 
-        XFlush(display);
+		XFlush(display);
 
 		string val = to_string(newSize.x) + "x" + to_string(newSize.y);
 		if (Window_Global::IsVerboseLoggingEnabled())
@@ -656,58 +656,58 @@ namespace KalaWindow::Graphics
 				"KW_WINDOW",
 				LogType::LOG_VERBOSE);
 		}
-    }
+	}
 
 	vec2 ProcessWindow::GetMaxSize() const { return maxSize; }
-    void ProcessWindow::SetMaxSize(vec2 newSize)
-    { 
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
+	void ProcessWindow::SetMaxSize(vec2 newSize)
+	{ 
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' max size",
-                "the display handle was invalid!");
-        }
+				"the display handle was invalid!");
+		}
 
 		if (isnear(maxSize, newSize))
-        {
+		{
 			Log::Print(
 				"Failed to set window '" + to_string(ID) + "' max size because it is already the same size!",
 				"KW_WINDOW",
 				LogType::LOG_WARNING);
 
-            return;
-        }
+			return;
+		}
 
-        newSize = kclamp(newSize, minSize, MAX_WINDOW_SIZE);
+		newSize = kclamp(newSize, minSize, MAX_WINDOW_SIZE);
 
-        Display* display = ToVar<Display*>(globalData.display);
-        Window window = ToVar<Window>(windowData.window);
+		Display* display = ToVar<Display*>(globalData.display);
+		Window window = ToVar<Window>(windowData.window);
 
-        XSizeHints hints{};
-        long supplied{};
+		XSizeHints hints{};
+		long supplied{};
 
-        XGetWMNormalHints(
-            display,
-            window,
-            &hints,
-            &supplied);
+		XGetWMNormalHints(
+			display,
+			window,
+			&hints,
+			&supplied);
 
-        hints.flags |= PMinSize | PMaxSize;
-        hints.min_width = (int)minSize.x;
-        hints.min_height = (int)minSize.y;
-        hints.max_width = (int)maxSize.x;
-        hints.max_height = (int)maxSize.y;
+		hints.flags |= PMinSize | PMaxSize;
+		hints.min_width = (int)minSize.x;
+		hints.min_height = (int)minSize.y;
+		hints.max_width = (int)maxSize.x;
+		hints.max_height = (int)maxSize.y;
 
-        XSetWMNormalHints(display, window, &hints);
-        XFlush(display);
+		XSetWMNormalHints(display, window, &hints);
+		XFlush(display);
 
-        XSizeHints verify{};
-        XGetWMNormalHints(
-            display,
-            window,
-            &verify,
-            &supplied);
+		XSizeHints verify{};
+		XGetWMNormalHints(
+			display,
+			window,
+			&verify,
+			&supplied);
 
 		string val = to_string(newSize.x) + "x" + to_string(newSize.y);
 
@@ -718,58 +718,58 @@ namespace KalaWindow::Graphics
 				"KW_WINDOW",
 				LogType::LOG_VERBOSE);
 		}
-    }
+	}
 
 	vec2 ProcessWindow::GetMinSize() const { return minSize; }
 	void ProcessWindow::SetMinSize(vec2 newSize)
-    { 
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
+	{ 
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' min size",
-                "the display handle was invalid!");
-        }
+				"the display handle was invalid!");
+		}
 
 		if (isnear(minSize, newSize))
-        {
+		{
 			Log::Print(
 				"Failed to set window '" + to_string(ID) + "' min size because it is already the same size!",
 				"KW_WINDOW",
 				LogType::LOG_WARNING);
 
-            return;
-        }
+			return;
+		}
 
-        newSize = kclamp(newSize, MIN_WINDOW_SIZE, maxSize);
+		newSize = kclamp(newSize, MIN_WINDOW_SIZE, maxSize);
 
-        Display* display = ToVar<Display*>(globalData.display);
-        Window window = ToVar<Window>(windowData.window);
+		Display* display = ToVar<Display*>(globalData.display);
+		Window window = ToVar<Window>(windowData.window);
 
-        XSizeHints hints{};
-        long supplied{};
+		XSizeHints hints{};
+		long supplied{};
 
-        XGetWMNormalHints(
-            display,
-            window,
-            &hints,
-            &supplied);
+		XGetWMNormalHints(
+			display,
+			window,
+			&hints,
+			&supplied);
 
-        hints.flags |= PMinSize | PMaxSize;
-        hints.min_width = (int)minSize.x;
-        hints.min_height = (int)minSize.y;
-        hints.max_width = (int)maxSize.x;
-        hints.max_height = (int)maxSize.y;
+		hints.flags |= PMinSize | PMaxSize;
+		hints.min_width = (int)minSize.x;
+		hints.min_height = (int)minSize.y;
+		hints.max_width = (int)maxSize.x;
+		hints.max_height = (int)maxSize.y;
 
-        XSetWMNormalHints(display, window, &hints);
-        XFlush(display);
+		XSetWMNormalHints(display, window, &hints);
+		XFlush(display);
 
-        XSizeHints verify{};
-        XGetWMNormalHints(
-            display,
-            window,
-            &verify,
-            &supplied);
+		XSizeHints verify{};
+		XGetWMNormalHints(
+			display,
+			window,
+			&verify,
+			&supplied);
 
 		string val = to_string(newSize.x) + "x" + to_string(newSize.y);
 
@@ -780,29 +780,29 @@ namespace KalaWindow::Graphics
 				"KW_WINDOW",
 				LogType::LOG_VERBOSE);
 		}
-    }
+	}
 
-    vec2 ProcessWindow::GetPosition() { static vec2 pos{}; return pos; }
-    void ProcessWindow::SetPosition(vec2 newPosition)
-    { 
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
+	vec2 ProcessWindow::GetPosition() { static vec2 pos{}; return pos; }
+	void ProcessWindow::SetPosition(vec2 newPosition)
+	{ 
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' pos",
-                "the display handle was invalid!");
-        }
+				"the display handle was invalid!");
+		}
 
-        Display* display = ToVar<Display*>(globalData.display);
-        Window window = ToVar<Window>(windowData.window);
+		Display* display = ToVar<Display*>(globalData.display);
+		Window window = ToVar<Window>(windowData.window);
 
-        XMoveWindow(
-            display,
-            window,
-            scast<int>(newPosition.x),
-            scast<int>(newPosition.y));
+		XMoveWindow(
+			display,
+			window,
+			scast<int>(newPosition.x),
+			scast<int>(newPosition.y));
 
-        XFlush(display);
+		XFlush(display);
 
 		string val = to_string(newPosition.x) + "x" + to_string(newPosition.y);
 
@@ -813,110 +813,110 @@ namespace KalaWindow::Graphics
 				"KW_WINDOW",
 				LogType::LOG_VERBOSE);
 		}
-    }
+	}
 
-    bool ProcessWindow::IsAlwaysOnTop() const
-    {
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
+	bool ProcessWindow::IsAlwaysOnTop() const
+	{
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' always on top state",
-                "the display handle was invalid!");
-        }
+				"the display handle was invalid!");
+		}
 
-        Display* display = ToVar<Display*>(globalData.display);
-        Window window = ToVar<Window>(windowData.window);
+		Display* display = ToVar<Display*>(globalData.display);
+		Window window = ToVar<Window>(windowData.window);
 
-        Atom atom_net_wm_state       = ToVar<Atom>(globalData.atom_net_wm_state);
-        Atom atom_net_wm_state_above = ToVar<Atom>(globalData.atom_net_wm_state_above);
+		Atom atom_net_wm_state       = ToVar<Atom>(globalData.atom_net_wm_state);
+		Atom atom_net_wm_state_above = ToVar<Atom>(globalData.atom_net_wm_state_above);
 
-        Atom actualType{};
-        int actualFormat{};
-        unsigned long nItems{}, bytesAfter{};
-        unsigned char* data{};
+		Atom actualType{};
+		int actualFormat{};
+		unsigned long nItems{}, bytesAfter{};
+		unsigned char* data{};
 
-        XRESULT = XGetWindowProperty(
-            display,
-            window,
-            atom_net_wm_state,
-            0,
-            1024,
-            False,
-            XA_ATOM,
-            &actualType,
-            &actualFormat,
-            &nItems,
-            &bytesAfter,
-            &data);
+		XRESULT = XGetWindowProperty(
+			display,
+			window,
+			atom_net_wm_state,
+			0,
+			1024,
+			False,
+			XA_ATOM,
+			&actualType,
+			&actualFormat,
+			&nItems,
+			&bytesAfter,
+			&data);
 
-        if (XRESULT != SUCCESS_XGETWINDOWPROPERTY)
-        {
+		if (XRESULT != SUCCESS_XGETWINDOWPROPERTY)
+		{
 			ForceClose(
 				"get window '" + to_string(ID) + " always on top state",
-                "XGetWindowProperty failed! Result code: " + to_string(XRESULT));
-        }
+				"XGetWindowProperty failed! Result code: " + to_string(XRESULT));
+		}
 
-        bool isAbove{};
-        if (data)
-        {
-            Atom* atoms = (Atom*)data;
-            for (unsigned long i = 0; i < nItems; i++)
-            {
-                if (atoms[i] == atom_net_wm_state_above)
-                {
-                    isAbove = true;
-                    break;
-                }
-            }
-            XFree(data);
-        }
+		bool isAbove{};
+		if (data)
+		{
+			Atom* atoms = (Atom*)data;
+			for (unsigned long i = 0; i < nItems; i++)
+			{
+				if (atoms[i] == atom_net_wm_state_above)
+				{
+					isAbove = true;
+					break;
+				}
+			}
+			XFree(data);
+		}
 
-        return isAbove;
-    }
-    void ProcessWindow::SetAlwaysOnTopState(bool state)
-    { 
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
+		return isAbove;
+	}
+	void ProcessWindow::SetAlwaysOnTopState(bool state)
+	{ 
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' always on top state",
-                "the display handle was invalid!");
-        }
+				"the display handle was invalid!");
+		}
 
-        Display* display = ToVar<Display*>(globalData.display);
-        Window window = ToVar<Window>(windowData.window);
+		Display* display = ToVar<Display*>(globalData.display);
+		Window window = ToVar<Window>(windowData.window);
 
-        Atom atom_net_wm_state       = ToVar<Atom>(globalData.atom_net_wm_state);
-        Atom atom_net_wm_state_above = ToVar<Atom>(globalData.atom_net_wm_state_above);
-    
-        XEvent event{};
-        event.xclient.type = ClientMessage;
-        event.xclient.window = window;
-        event.xclient.message_type = atom_net_wm_state;
-        event.xclient.format = 32;
-        event.xclient.data.l[0] = state;
-        event.xclient.data.l[1] = atom_net_wm_state_above;
-        event.xclient.data.l[2] = 0;
-        event.xclient.data.l[3] = 0;
-        event.xclient.data.l[4] = 0;
+		Atom atom_net_wm_state       = ToVar<Atom>(globalData.atom_net_wm_state);
+		Atom atom_net_wm_state_above = ToVar<Atom>(globalData.atom_net_wm_state_above);
+	
+		XEvent event{};
+		event.xclient.type = ClientMessage;
+		event.xclient.window = window;
+		event.xclient.message_type = atom_net_wm_state;
+		event.xclient.format = 32;
+		event.xclient.data.l[0] = state;
+		event.xclient.data.l[1] = atom_net_wm_state_above;
+		event.xclient.data.l[2] = 0;
+		event.xclient.data.l[3] = 0;
+		event.xclient.data.l[4] = 0;
 
-        XRESULT = XSendEvent(
-            display,
-            DefaultRootWindow(display),
-            False,
-            SubstructureRedirectMask
-            | SubstructureNotifyMask,
-            &event);
+		XRESULT = XSendEvent(
+			display,
+			DefaultRootWindow(display),
+			False,
+			SubstructureRedirectMask
+			| SubstructureNotifyMask,
+			&event);
 
-        if (XRESULT != SUCCESS_XSENDEVENT)
-        {
+		if (XRESULT != SUCCESS_XSENDEVENT)
+		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' always on top state",
-                "XSendEvent failed! Result code: " + to_string(XRESULT));
-        }
+				"XSendEvent failed! Result code: " + to_string(XRESULT));
+		}
 
-        XFlush(display);
+		XFlush(display);
 
 		string val = state ? "true" : "false";
 
@@ -927,109 +927,109 @@ namespace KalaWindow::Graphics
 				"KW_WINDOW",
 				LogType::LOG_VERBOSE);
 		}
-    }
+	}
 
-    bool ProcessWindow::IsResizable() const
-    {
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
+	bool ProcessWindow::IsResizable() const
+	{
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' resizable state",
-                "the display handle was invalid!");
-        }
+				"the display handle was invalid!");
+		}
 
-        Display* display = ToVar<Display*>(globalData.display);
-        Window window = ToVar<Window>(windowData.window);
+		Display* display = ToVar<Display*>(globalData.display);
+		Window window = ToVar<Window>(windowData.window);
 
-        Atom netWmAllowedActions = ToVar<Atom>(globalData.atom_net_wm_allowed_actions);
-        Atom netWmActionResize = ToVar<Atom>(globalData.atom_net_wm_action_resize);
+		Atom netWmAllowedActions = ToVar<Atom>(globalData.atom_net_wm_allowed_actions);
+		Atom netWmActionResize = ToVar<Atom>(globalData.atom_net_wm_action_resize);
 
-        Atom actualType{};
-        int actualFormat{};
-        unsigned long nItems{}, bytesAfter{};
-        unsigned char* prop{};
+		Atom actualType{};
+		int actualFormat{};
+		unsigned long nItems{}, bytesAfter{};
+		unsigned char* prop{};
 
-        XRESULT = XGetWindowProperty(
-            display,
-            window,
-            netWmAllowedActions,
-            0L,
-            256L,
-            False,
-            XA_ATOM,
-            &actualType,
-            &actualFormat,
-            &nItems,
-            &bytesAfter,
-            &prop);
+		XRESULT = XGetWindowProperty(
+			display,
+			window,
+			netWmAllowedActions,
+			0L,
+			256L,
+			False,
+			XA_ATOM,
+			&actualType,
+			&actualFormat,
+			&nItems,
+			&bytesAfter,
+			&prop);
 
-        if (XRESULT != SUCCESS_XGETWINDOWPROPERTY
-            || actualType != XA_ATOM
-            || actualFormat != 32)
-        {
-            if (prop) XFree(prop);
+		if (XRESULT != SUCCESS_XGETWINDOWPROPERTY
+			|| actualType != XA_ATOM
+			|| actualFormat != 32)
+		{
+			if (prop) XFree(prop);
 
-            //WM doesnt support EWMH - not resizable as far as we can tell
-            return false;
-        }
+			//WM doesnt support EWMH - not resizable as far as we can tell
+			return false;
+		}
 
-        Atom* allowedActions = rcast<Atom*>(prop);
-        bool resizable{};
-        for (unsigned long i = 0; i < nItems; ++i)
-        {
-            if (allowedActions[i] == netWmActionResize)
-            {
-                resizable = true;
-                break;
-            }
-        }
+		Atom* allowedActions = rcast<Atom*>(prop);
+		bool resizable{};
+		for (unsigned long i = 0; i < nItems; ++i)
+		{
+			if (allowedActions[i] == netWmActionResize)
+			{
+				resizable = true;
+				break;
+			}
+		}
 
-        XFree(prop);
-        return resizable;
-    }
-    void ProcessWindow::SetResizableState(bool state)
-    {
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
+		XFree(prop);
+		return resizable;
+	}
+	void ProcessWindow::SetResizableState(bool state)
+	{
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' resizable state",
-                "the display handle was invalid!");
-        }
-        
-        Display* display = ToVar<Display*>(globalData.display);
-        Window window = ToVar<Window>(windowData.window);
+				"the display handle was invalid!");
+		}
+		
+		Display* display = ToVar<Display*>(globalData.display);
+		Window window = ToVar<Window>(windowData.window);
 
-        XSizeHints hints{};
-        long supplied{};
+		XSizeHints hints{};
+		long supplied{};
 
-        XGetWMNormalHints(
-            display,
-            window,
-            &hints,
-            &supplied);
+		XGetWMNormalHints(
+			display,
+			window,
+			&hints,
+			&supplied);
 
-        if (state)
-        {
-            hints.flags |= PMinSize | PMaxSize;
+		if (state)
+		{
+			hints.flags |= PMinSize | PMaxSize;
 
-            hints.min_width = 1;
-            hints.min_height = 1;
+			hints.min_width = 1;
+			hints.min_height = 1;
 
-            hints.max_width = scast<int>(maxSize.x);
-            hints.max_height = scast<int>(maxSize.y);
-        }
-        else
-        {
-            hints.flags |= PMinSize | PMaxSize;
+			hints.max_width = scast<int>(maxSize.x);
+			hints.max_height = scast<int>(maxSize.y);
+		}
+		else
+		{
+			hints.flags |= PMinSize | PMaxSize;
 
-            hints.min_width = hints.max_width = scast<int>(size.x);
-            hints.min_height = hints.max_height = scast<int>(size.y);
-        }
+			hints.min_width = hints.max_width = scast<int>(size.x);
+			hints.min_height = hints.max_height = scast<int>(size.y);
+		}
 
-        XSetWMNormalHints(display, window, &hints);
-        XFlush(display);
+		XSetWMNormalHints(display, window, &hints);
+		XFlush(display);
 
 		string val = state ? "true" : "false";
 
@@ -1040,95 +1040,95 @@ namespace KalaWindow::Graphics
 				"KW_WINDOW",
 				LogType::LOG_VERBOSE);
 		}
-    }
+	}
 
-    pair<string, string> ProcessWindow::GetWindowClass() const
-    {
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
+	pair<string, string> ProcessWindow::GetWindowClass() const
+	{
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' class",
-                "the display handle was invalid!");
-        }
+				"the display handle was invalid!");
+		}
 
-        XClassHint classHint{};
-        XGetClassHint(
-            ToVar<Display*>(globalData.display),
-            ToVar<Window>(windowData.window),
-            &classHint);
+		XClassHint classHint{};
+		XGetClassHint(
+			ToVar<Display*>(globalData.display),
+			ToVar<Window>(windowData.window),
+			&classHint);
 
-        if (!classHint.res_name
-            || !classHint.res_class)
-        {
+		if (!classHint.res_name
+			|| !classHint.res_class)
+		{
 			Log::Print(
 				"Failed to get window '" + to_string(ID) + "' class value "
-                "because XClassHint failed or it had no name or class value! Result code: " + to_string(XRESULT),
+				"because XClassHint failed or it had no name or class value! Result code: " + to_string(XRESULT),
 				"KW_WINDOW",
 				LogType::LOG_ERROR,
 				2);
 
-            return { "", "" };
-        }
+			return { "", "" };
+		}
 
-        pair<string, string> result
-        { 
-            classHint.res_name,
-            classHint.res_class
-        };
+		pair<string, string> result
+		{ 
+			classHint.res_name,
+			classHint.res_class
+		};
 
-        XFree(classHint.res_name);
-        XFree(classHint.res_class);
+		XFree(classHint.res_name);
+		XFree(classHint.res_class);
 
-        return result;
-    }
-    void ProcessWindow::SetWindowClass(string_view newValue)
-    {
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
+		return result;
+	}
+	void ProcessWindow::SetWindowClass(string_view newValue)
+	{
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' class",
-                "the display handle was invalid!");
-        }
+				"the display handle was invalid!");
+		}
 
-        bool outResult{};
-        string err = IsStringInRange(
-            newValue, 
-            MIN_NAME_LENGTH, 
-            MAX_NAME_LENGTH,
-            outResult);
+		bool outResult{};
+		string err = IsStringInRange(
+			newValue, 
+			MIN_NAME_LENGTH, 
+			MAX_NAME_LENGTH,
+			outResult);
 
-        if (!err.empty())
-        {
+		if (!err.empty())
+		{
 			Log::Print(
 				"Failed to set window '" + to_string(ID) + "' class value! Reason: " + err,
 				"KW_WINDOW",
 				LogType::LOG_WARNING);
 
 			return;
-        }
+		}
 		if (!outResult)
 		{
 			Log::Print(
 				"Failed to set window '" + to_string(ID) + "' class value "
-                "because its length was out of range!",
+				"because its length was out of range!",
 				"KW_WINDOW",
 				LogType::LOG_WARNING);
 
 			return;
 		}
 
-        string nameClassValue = string(newValue);
+		string nameClassValue = string(newValue);
 
-        XClassHint classHint{};
-            classHint.res_name = ccast<char*>(nameClassValue.c_str());
-            classHint.res_class = ccast<char*>(nameClassValue.c_str());
+		XClassHint classHint{};
+			classHint.res_name = ccast<char*>(nameClassValue.c_str());
+			classHint.res_class = ccast<char*>(nameClassValue.c_str());
 
-        XSetClassHint(
-            ToVar<Display*>(globalData.display),
-            windowData.window,
-            &classHint);
+		XSetClassHint(
+			ToVar<Display*>(globalData.display),
+			windowData.window,
+			&classHint);
 
 		if (Window_Global::IsVerboseLoggingEnabled())
 		{
@@ -1137,92 +1137,92 @@ namespace KalaWindow::Graphics
 				"KW_WINDOW",
 				LogType::LOG_VERBOSE);
 		}
-    }
+	}
 
-    bool ProcessWindow::IsIdle() const { return isIdle; }
+	bool ProcessWindow::IsIdle() const { return isIdle; }
 
-    bool ProcessWindow::IsHovered() const { return isWindowHovered; }
-    bool ProcessWindow::IsForegroundWindow() const { return isFocused; }
-    bool ProcessWindow::IsFocused() const { return isFocused; }
-    bool ProcessWindow::IsFullscreen() { return isFullscreen; }
-    bool ProcessWindow::IsMaximized() const { return isMaximized; }
-    bool ProcessWindow::IsMinimized() const { return isMinimized; }
-    bool ProcessWindow::IsVisible() const { return isVisible; }
+	bool ProcessWindow::IsHovered() const { return isWindowHovered; }
+	bool ProcessWindow::IsForegroundWindow() const { return isFocused; }
+	bool ProcessWindow::IsFocused() const { return isFocused; }
+	bool ProcessWindow::IsFullscreen() { return isFullscreen; }
+	bool ProcessWindow::IsMaximized() const { return isMaximized; }
+	bool ProcessWindow::IsMinimized() const { return isMinimized; }
+	bool ProcessWindow::IsVisible() const { return isVisible; }
 
-    WindowMode ProcessWindow::GetWindowMode() { return windowMode; }
-    void ProcessWindow::SetWindowMode(WindowMode mode)
-    {
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
+	WindowMode ProcessWindow::GetWindowMode() { return windowMode; }
+	void ProcessWindow::SetWindowMode(WindowMode mode)
+	{
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' mode",
-                "the display handle was invalid!");
-        }
+				"the display handle was invalid!");
+		}
 
-        Display* display = ToVar<Display*>(globalData.display);
-        Window window = ToVar<Window>(windowData.window);
+		Display* display = ToVar<Display*>(globalData.display);
+		Window window = ToVar<Window>(windowData.window);
 
-        Atom atom_net_wm_state            = ToVar<Atom>(globalData.atom_net_wm_state);
-        Atom atom_net_wm_state_fullscreen = ToVar<Atom>(globalData.atom_net_wm_state_fullscreen);
+		Atom atom_net_wm_state            = ToVar<Atom>(globalData.atom_net_wm_state);
+		Atom atom_net_wm_state_fullscreen = ToVar<Atom>(globalData.atom_net_wm_state_fullscreen);
 
-        long action{};
+		long action{};
 
-        string windowModeVal{};
+		string windowModeVal{};
 
-        switch (mode)
-        {
-        case WindowMode::WINDOWED:
-            windowModeVal = "windowed";
+		switch (mode)
+		{
+		case WindowMode::WINDOWED:
+			windowModeVal = "windowed";
 
-            action = 0;
-            break;
-        case WindowMode::BORDERLESS:
-        case WindowMode::EXCLUSIVE:
-            windowModeVal = "borderless";
+			action = 0;
+			break;
+		case WindowMode::BORDERLESS:
+		case WindowMode::EXCLUSIVE:
+			windowModeVal = "borderless";
 
-            action = 1;
-            SetPosition(oldPos);
-            SetSize(oldSize);
-            break;
-        default: break;
-        }
+			action = 1;
+			SetPosition(oldPos);
+			SetSize(oldSize);
+			break;
+		default: break;
+		}
 
-        XEvent event{};
-        event.xclient.type = ClientMessage;
-        event.xclient.window = window;
-        event.xclient.message_type = atom_net_wm_state;
-        event.xclient.format = 32;
-        event.xclient.data.l[0] = action;
-        event.xclient.data.l[1] = atom_net_wm_state_fullscreen;
-        event.xclient.data.l[2] = 0;
-        event.xclient.data.l[3] = 0;
-        event.xclient.data.l[4] = 0;
+		XEvent event{};
+		event.xclient.type = ClientMessage;
+		event.xclient.window = window;
+		event.xclient.message_type = atom_net_wm_state;
+		event.xclient.format = 32;
+		event.xclient.data.l[0] = action;
+		event.xclient.data.l[1] = atom_net_wm_state_fullscreen;
+		event.xclient.data.l[2] = 0;
+		event.xclient.data.l[3] = 0;
+		event.xclient.data.l[4] = 0;
 
-        XRESULT = XSendEvent(
-            display,
-            DefaultRootWindow(display),
-            False,
-            SubstructureRedirectMask
-            | SubstructureNotifyMask,
-            &event);
+		XRESULT = XSendEvent(
+			display,
+			DefaultRootWindow(display),
+			False,
+			SubstructureRedirectMask
+			| SubstructureNotifyMask,
+			&event);
 
-        if (XRESULT != SUCCESS_XSENDEVENT)
-        {
+		if (XRESULT != SUCCESS_XSENDEVENT)
+		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' mode",
-                "XSendEvent failed! Result code: " + to_string(XRESULT));
-        }
+				"XSendEvent failed! Result code: " + to_string(XRESULT));
+		}
 
-        if (mode == WindowMode::WINDOWED)
-        {
-            SetPosition(oldPos);
-            SetSize(oldSize);
-        }
+		if (mode == WindowMode::WINDOWED)
+		{
+			SetPosition(oldPos);
+			SetSize(oldSize);
+		}
 
-        XFlush(display);
+		XFlush(display);
 
-        windowMode = mode;
+		windowMode = mode;
 
 		if (Window_Global::IsVerboseLoggingEnabled())
 		{
@@ -1231,136 +1231,136 @@ namespace KalaWindow::Graphics
 				"KW_WINDOW",
 				LogType::LOG_VERBOSE);
 		}
-    }
+	}
 
-    WindowState ProcessWindow::GetWindowState() const { return windowState; }
-    void ProcessWindow::SetWindowState(WindowState state)
-    {
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (!globalData.display)
-        {
+	WindowState ProcessWindow::GetWindowState() const { return windowState; }
+	void ProcessWindow::SetWindowState(WindowState state)
+	{
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (!globalData.display)
+		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' state",
-                "the display handle was invalid!");
-        }
+				"the display handle was invalid!");
+		}
 
-        Display* display = ToVar<Display*>(globalData.display);
-        Window window = ToVar<Window>(windowData.window);
+		Display* display = ToVar<Display*>(globalData.display);
+		Window window = ToVar<Window>(windowData.window);
 
-        string windowStateVal{};
+		string windowStateVal{};
 
-        switch (state)
-        {
-        case WindowState::NORMAL:
-        case WindowState::SHOWNOACTIVATE:
-        {
-            windowStateVal = "normal";
+		switch (state)
+		{
+		case WindowState::NORMAL:
+		case WindowState::SHOWNOACTIVATE:
+		{
+			windowStateVal = "normal";
 
-            Atom atom_net_wm_state                      = ToVar<Atom>(globalData.atom_net_wm_state);
-            Atom atom_net_wm_state_fullscreen           = ToVar<Atom>(globalData.atom_net_wm_state_fullscreen);
-            Atom atom_net_wm_state_maximized_horizontal = ToVar<Atom>(globalData.atom_net_wm_state_maximized_horizontal);
-            Atom atom_net_wm_state_maximized_vertical   = ToVar<Atom>(globalData.atom_net_wm_state_maximized_vertical);
-            
-            XEvent event{};
-            event.xclient.type = ClientMessage;
-            event.xclient.window = window;
-            event.xclient.message_type = atom_net_wm_state;
-            event.xclient.format = 32;
-            event.xclient.data.l[0] = 0; //remove hints
-            event.xclient.data.l[1] = atom_net_wm_state_maximized_vertical;
-            event.xclient.data.l[2] = atom_net_wm_state_maximized_horizontal;
-            event.xclient.data.l[3] = atom_net_wm_state_fullscreen;
-            event.xclient.data.l[4] = 0;
+			Atom atom_net_wm_state                      = ToVar<Atom>(globalData.atom_net_wm_state);
+			Atom atom_net_wm_state_fullscreen           = ToVar<Atom>(globalData.atom_net_wm_state_fullscreen);
+			Atom atom_net_wm_state_maximized_horizontal = ToVar<Atom>(globalData.atom_net_wm_state_maximized_horizontal);
+			Atom atom_net_wm_state_maximized_vertical   = ToVar<Atom>(globalData.atom_net_wm_state_maximized_vertical);
+			
+			XEvent event{};
+			event.xclient.type = ClientMessage;
+			event.xclient.window = window;
+			event.xclient.message_type = atom_net_wm_state;
+			event.xclient.format = 32;
+			event.xclient.data.l[0] = 0; //remove hints
+			event.xclient.data.l[1] = atom_net_wm_state_maximized_vertical;
+			event.xclient.data.l[2] = atom_net_wm_state_maximized_horizontal;
+			event.xclient.data.l[3] = atom_net_wm_state_fullscreen;
+			event.xclient.data.l[4] = 0;
 
-            XRESULT = XSendEvent(
-                display,
-                DefaultRootWindow(display),
-                False,
-                SubstructureRedirectMask
-                | SubstructureNotifyMask,
-                &event);
+			XRESULT = XSendEvent(
+				display,
+				DefaultRootWindow(display),
+				False,
+				SubstructureRedirectMask
+				| SubstructureNotifyMask,
+				&event);
 
-            if (XRESULT != SUCCESS_XSENDEVENT)
-            {
-                ForceClose(
-                    "set window '" + to_string(ID) + "' state",
-                    "XSendEvent failed! Result code: " + to_string(XRESULT));
-            }
+			if (XRESULT != SUCCESS_XSENDEVENT)
+			{
+				ForceClose(
+					"set window '" + to_string(ID) + "' state",
+					"XSendEvent failed! Result code: " + to_string(XRESULT));
+			}
 
-            XMapWindow(display, window);
+			XMapWindow(display, window);
 
-            SetPosition(oldPos);
-            SetSize(oldSize);
+			SetPosition(oldPos);
+			SetSize(oldSize);
 
-            break;
-        }
-        case WindowState::MAXIMIZE:
-        {
-            windowStateVal = "maximize";
+			break;
+		}
+		case WindowState::MAXIMIZE:
+		{
+			windowStateVal = "maximize";
 
-            SetPosition(oldPos);
-            SetSize(oldSize);
+			SetPosition(oldPos);
+			SetSize(oldSize);
 
-            Atom atom_net_wm_state                      = ToVar<Atom>(globalData.atom_net_wm_state);
-            Atom atom_net_wm_state_maximized_horizontal = ToVar<Atom>(globalData.atom_net_wm_state_maximized_horizontal);
-            Atom atom_net_wm_state_maximized_vertical   = ToVar<Atom>(globalData.atom_net_wm_state_maximized_vertical);
-            
-            XEvent event{};
-            event.xclient.type = ClientMessage;
-            event.xclient.window = window;
-            event.xclient.message_type = atom_net_wm_state;
-            event.xclient.format = 32;
-            event.xclient.data.l[0] = 1; //add hints
-            event.xclient.data.l[1] = atom_net_wm_state_maximized_vertical;
-            event.xclient.data.l[2] = atom_net_wm_state_maximized_horizontal;
-            event.xclient.data.l[3] = 0;
-            event.xclient.data.l[4] = 0;
+			Atom atom_net_wm_state                      = ToVar<Atom>(globalData.atom_net_wm_state);
+			Atom atom_net_wm_state_maximized_horizontal = ToVar<Atom>(globalData.atom_net_wm_state_maximized_horizontal);
+			Atom atom_net_wm_state_maximized_vertical   = ToVar<Atom>(globalData.atom_net_wm_state_maximized_vertical);
+			
+			XEvent event{};
+			event.xclient.type = ClientMessage;
+			event.xclient.window = window;
+			event.xclient.message_type = atom_net_wm_state;
+			event.xclient.format = 32;
+			event.xclient.data.l[0] = 1; //add hints
+			event.xclient.data.l[1] = atom_net_wm_state_maximized_vertical;
+			event.xclient.data.l[2] = atom_net_wm_state_maximized_horizontal;
+			event.xclient.data.l[3] = 0;
+			event.xclient.data.l[4] = 0;
 
-            XRESULT = XSendEvent(
-                display,
-                DefaultRootWindow(display),
-                False,
-                SubstructureRedirectMask
-                | SubstructureNotifyMask,
-                &event);
+			XRESULT = XSendEvent(
+				display,
+				DefaultRootWindow(display),
+				False,
+				SubstructureRedirectMask
+				| SubstructureNotifyMask,
+				&event);
 
-            if (XRESULT != SUCCESS_XSENDEVENT)
-            {
-                ForceClose(
-                    "set window '" + to_string(ID) + "' state",
-                    "XSendEvent failed! Result code: " + to_string(XRESULT));
-            }
+			if (XRESULT != SUCCESS_XSENDEVENT)
+			{
+				ForceClose(
+					"set window '" + to_string(ID) + "' state",
+					"XSendEvent failed! Result code: " + to_string(XRESULT));
+			}
 
-            XMapWindow(display, window);
-            break;
-        }
-        case WindowState::MINIMIZE:
-        {
-            windowStateVal = "minimize";
+			XMapWindow(display, window);
+			break;
+		}
+		case WindowState::MINIMIZE:
+		{
+			windowStateVal = "minimize";
 
-            SetPosition(oldPos);
-            SetSize(oldSize);
+			SetPosition(oldPos);
+			SetSize(oldSize);
 
-            int screen = DefaultScreen(display);
-            XIconifyWindow(display, window, screen);
-            break;
-        }
-        case WindowState::HIDE:
-        {
-            windowStateVal = "hide";
+			int screen = DefaultScreen(display);
+			XIconifyWindow(display, window, screen);
+			break;
+		}
+		case WindowState::HIDE:
+		{
+			windowStateVal = "hide";
 
-            SetPosition(oldPos);
-            SetSize(oldSize);
+			SetPosition(oldPos);
+			SetSize(oldSize);
 
-            XUnmapWindow(display, window);
-            break;
-        }
-        default: break;
-        }
+			XUnmapWindow(display, window);
+			break;
+		}
+		default: break;
+		}
 
-        XFlush(display);
+		XFlush(display);
 
-        windowState = state;
+		windowState = state;
 
 		if (Window_Global::IsVerboseLoggingEnabled())
 		{
@@ -1369,12 +1369,12 @@ namespace KalaWindow::Graphics
 				"KW_WINDOW",
 				LogType::LOG_VERBOSE);
 		}
-    }
+	}
 
 	const WindowData& ProcessWindow::GetWindowData() const { return windowData; }
 
-    void ProcessWindow::SetEarlyUpdateCallback(function<void()>&& newValue)
-    {
+	void ProcessWindow::SetEarlyUpdateCallback(function<void()>&& newValue)
+	{
 		if (!newValue)
 		{
 			Log::Print(
@@ -1384,9 +1384,9 @@ namespace KalaWindow::Graphics
 		}
 
 		earlyUpdateCallback = std::move(newValue);
-    }
-    void ProcessWindow::SetUpdateCallback(function<void()>&& newValue)
-    {
+	}
+	void ProcessWindow::SetUpdateCallback(function<void()>&& newValue)
+	{
 		if (!newValue)
 		{
 			Log::Print(
@@ -1396,9 +1396,9 @@ namespace KalaWindow::Graphics
 		}
 
 		updateCallback = std::move(newValue);
-    }
-    void ProcessWindow::SetLateUpdateCallback(function<void()>&& newValue)
-    {
+	}
+	void ProcessWindow::SetLateUpdateCallback(function<void()>&& newValue)
+	{
 		if (!newValue)
 		{
 			Log::Print(
@@ -1408,7 +1408,7 @@ namespace KalaWindow::Graphics
 		}
 
 		lateUpdateCallback = std::move(newValue);
-    }
+	}
 
 	void ProcessWindow::SetResizeCallback(function<void(bool)>&& newValue)
 	{
@@ -1436,8 +1436,8 @@ namespace KalaWindow::Graphics
 		shutdownCallback = std::move(newValue);
 	}
 
-    void ProcessWindow::SetCanCloseCallback(function<bool()> newValue)
-    {
+	void ProcessWindow::SetCanCloseCallback(function<bool()> newValue)
+	{
 		if (!newValue)
 		{
 			Log::Print(
@@ -1447,36 +1447,36 @@ namespace KalaWindow::Graphics
 		}
 
 		canCloseCallback = std::move(newValue);
-    }
+	}
 
-    void ProcessWindow::UpdateIdleState()
-    {
-        isIdle =
-            !IsForegroundWindow()
-            || IsMinimized()
-            || !IsVisible();
-    }
+	void ProcessWindow::UpdateIdleState()
+	{
+		isIdle =
+			!IsForegroundWindow()
+			|| IsMinimized()
+			|| !IsVisible();
+	}
 
-    void ProcessWindow::Destroy()
-    {
-        if (canCloseCallback
-            && !canCloseCallback())
-        {
+	void ProcessWindow::Destroy()
+	{
+		if (canCloseCallback
+			&& !canCloseCallback())
+		{
 			Log::Print(
 				"Skipping window '" + to_string(ID) + "' shutdown because shutdown was denied!",
 				"KW_WINDOW",
 				LogType::LOG_WARNING);
 
-            return;
-        }
+			return;
+		}
 
 		if (registry.GetAllContent().size() == 1)
 		{
 			Log::Print(
-                "\n======================================================================"
-                "\nSHUTTING DOWN"
-                "\n======================================================================\n",
-                true);
+				"\n======================================================================"
+				"\nSHUTTING DOWN"
+				"\n======================================================================\n",
+				true);
 
 			Log::Print(
 				"Shutting down because the last process window is being destroyed.",
@@ -1499,16 +1499,16 @@ namespace KalaWindow::Graphics
 			}
 
 			ProcessWindow* pw{};
-            string err = ProcessWindow::GetRegistry().GetContent(w, pw);
+			string err = ProcessWindow::GetRegistry().GetContent(w, pw);
 			if (!err.empty())
-            {
+			{
 				KalaWindowCore::ForceClose(
 					"KalaWindow window error",
 					"Failed to destroy child window '" + to_string(w) 
 					+ "' under parent '" + to_string(ID) + "'! Reason: " + err);
-            }
+			}
 
-            pw->Destroy();
+			pw->Destroy();
 		}
 		if (parentID != UINT32_MAX)
 		{
@@ -1521,7 +1521,7 @@ namespace KalaWindow::Graphics
 			}
 
 			ProcessWindow* pw{};
-            string err = ProcessWindow::GetRegistry().GetContent(parentID, pw);
+			string err = ProcessWindow::GetRegistry().GetContent(parentID, pw);
 			if (!err.empty())
 			{
 				KalaWindowCore::ForceClose(
@@ -1530,11 +1530,11 @@ namespace KalaWindow::Graphics
 					+ "' under parent '" + to_string(parentID) + "'! Reason: " + err);
 			}
 
-            auto it = find(pw->childIDs.begin(), pw->childIDs.end(), ID);
-            if (it != pw->childIDs.end()) pw->childIDs.erase(it);
+			auto it = find(pw->childIDs.begin(), pw->childIDs.end(), ID);
+			if (it != pw->childIDs.end()) pw->childIDs.erase(it);
 		}
 
-        string err = VulkanContext::GetRegistry().DestroyContent(graphicsContextID);
+		string err = VulkanContext::GetRegistry().DestroyContent(graphicsContextID);
 		if (!err.empty())
 		{
 			KalaWindowCore::ForceClose(
@@ -1556,11 +1556,11 @@ namespace KalaWindow::Graphics
 				"KalaWindow window error",
 				"Failed to destroy window! Reason: " + err);
 		}
-    }
+	}
 
-    ProcessWindow::~ProcessWindow()
-    {
-        string title = GetTitle();
+	ProcessWindow::~ProcessWindow()
+	{
+		string title = GetTitle();
 
 		Log::Print(
 			"Destroying window '" + title + "' with ID '" + to_string(ID) + "'.",
@@ -1570,20 +1570,20 @@ namespace KalaWindow::Graphics
 		inputID = 0;
 		graphicsContextID = 0;
 
-        const X11GlobalData& globalData = Window_Global::GetGlobalData();
-        if (globalData.display)
-        {
-            Display* display = ToVar<Display*>(globalData.display);
-            Window window = ToVar<Window>(windowData.window);
+		const X11GlobalData& globalData = Window_Global::GetGlobalData();
+		if (globalData.display)
+		{
+			Display* display = ToVar<Display*>(globalData.display);
+			Window window = ToVar<Window>(windowData.window);
 
-            XIC xic = ToVar<XIC>(windowData.xic);
+			XIC xic = ToVar<XIC>(windowData.xic);
 
-            XDestroyWindow(display, window);
-            XDestroyIC(xic);
-        }
+			XDestroyWindow(display, window);
+			XDestroyIC(xic);
+		}
 
-        if (registry.GetAllContent().empty())
-        {
+		if (registry.GetAllContent().empty())
+		{
 			const X11GlobalData& globalData = Window_Global::GetGlobalData();
 			if (globalData.display)
 			{
@@ -1594,18 +1594,18 @@ namespace KalaWindow::Graphics
 				if (display) XCloseDisplay(display);
 			}
 
-            //shuts down x11 libnotify and libcanberra
-            Window_Global::Shutdown();
+			//shuts down x11 libnotify and libcanberra
+			Window_Global::Shutdown();
 
 			Log::Print(
-                "\n======================================================================"
-                "\nFINISHED SHUTDOWN"
-                "\n======================================================================\n",
-                true);
+				"\n======================================================================"
+				"\nFINISHED SHUTDOWN"
+				"\n======================================================================\n",
+				true);
 
 			exit(0);
-        }
-    }
+		}
+	}
 }
 
 #endif //KLIN_ANY

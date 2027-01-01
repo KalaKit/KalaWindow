@@ -35,7 +35,7 @@ namespace KalaWindow::Core
 	public:
 		//Returns key after being altered by modifier keys like shift or alt,
 		//does not return backspace, tab or arrow keys, use their getters instead
-        static u32 GetModifierChar();
+		static u32 GetModifierChar();
 
 		static bool GetBackspaceState();
 		static bool GetTabState();

@@ -2269,9 +2269,9 @@ namespace KalaHeaders::KalaMath
 
 		return 
 		{
-			 s.x,             u.x,            -f.x,           0.0f,
-			 s.y,             u.y,            -f.y,           0.0f,
-			 s.z,             u.z,            -f.z,           0.0f,
+			s.x,             u.x,            -f.x,           0.0f,
+			s.y,             u.y,            -f.y,           0.0f,
+			s.z,             u.z,            -f.z,           0.0f,
 			-dot(s, origin), -dot(u, origin), dot(f, origin), 1.0f
 		};
 	}
@@ -2808,48 +2808,48 @@ namespace KalaHeaders::KalaMath
 	}
 
 	//Converts linear color to sRGB color
-    KNODISCARD
+	KNODISCARD
 	inline constexpr vec4 to_srgb(vec4&& linearColor)
-    {
-        linearColor = kclamp(linearColor, 0, 1);
+	{
+		linearColor = kclamp(linearColor, 0, 1);
 
-        auto convert = [](f32 value) -> f32
-            {
-                if (value <= 0.0031308f) return value * 12.92f;
+		auto convert = [](f32 value) -> f32
+			{
+				if (value <= 0.0031308f) return value * 12.92f;
 
-                return 1.055f * powf(value, 1.0f / 2.4f) - 0.055f;
-            };
+				return 1.055f * powf(value, 1.0f / 2.4f) - 0.055f;
+			};
 
-        return
-        {
-            convert(linearColor.x),
-            convert(linearColor.y),
-            convert(linearColor.z),
-            linearColor.w
-        };
-    }
+		return
+		{
+			convert(linearColor.x),
+			convert(linearColor.y),
+			convert(linearColor.z),
+			linearColor.w
+		};
+	}
 
-    //Converts sRGB color to linear color
-    KNODISCARD
+	//Converts sRGB color to linear color
+	KNODISCARD
 	inline constexpr vec4 to_linear(vec4&& sRGBColor)
-    {
-        sRGBColor = kclamp(sRGBColor, 0, 1);
+	{
+		sRGBColor = kclamp(sRGBColor, 0, 1);
 
-        auto convert = [](f32 value) -> f32
-            {
-                if (value <= 0.04045f) return value / 12.92f;
+		auto convert = [](f32 value) -> f32
+			{
+				if (value <= 0.04045f) return value / 12.92f;
 
-                return powf((value + 0.055f) / 1.055f, 2.4f);
-            };
+				return powf((value + 0.055f) / 1.055f, 2.4f);
+			};
 
-        return
-        {
-            convert(sRGBColor.x),
-            convert(sRGBColor.y),
-            convert(sRGBColor.z),
-            sRGBColor.w
-        };
-    }
+		return
+		{
+			convert(sRGBColor.x),
+			convert(sRGBColor.y),
+			convert(sRGBColor.z),
+			sRGBColor.w
+		};
+	}
 	
 	//Returns neutral vec2
 	KNODISCARD
@@ -3097,9 +3097,9 @@ namespace KalaHeaders::KalaMath
 				f32 rads = radians(parent->rot_world);
 				mat3 rot_mat =
 				{
-					 cosf(rads), sinf(rads), 0.0f,
+					cosf(rads), sinf(rads), 0.0f,
 					-sinf(rads), cosf(rads), 0.0f,
-					 0.0f,          0.0f,         1.0f
+					0.0f,          0.0f,         1.0f
 				};
 
 				vec2 scaled_offset = pos_local * parent->size_world;

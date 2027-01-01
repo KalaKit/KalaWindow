@@ -111,14 +111,14 @@ namespace KalaWindow::Core
 	bool CrashHandler::IsInitialized() { return isInitialized; }
 
 	void CrashHandler::SetForceCloseContent(
-        string_view title,
-        string_view reason,
-        const CrashInfo newCrashInfo)
-    {
+		string_view title,
+		string_view reason,
+		const CrashInfo newCrashInfo)
+	{
 		forceCloseTitle  = title.substr(0, MAX_NAME_LENGTH);
 		forceCloseReason = reason.substr(0, MAX_REASON_LENGTH);
 		crashInfo = newCrashInfo;
-    }
+	}
 }
 
 LONG WINAPI HandleCrash(EXCEPTION_POINTERS* info)
@@ -153,16 +153,16 @@ LONG WINAPI HandleCrash(EXCEPTION_POINTERS* info)
 		}
 	}
 
-    //What the user sees
+	//What the user sees
 	ostringstream userStream{};
 
-    //Whats written to the log file
-    ostringstream logStream{};
+	//Whats written to the log file
+	ostringstream logStream{};
 
 	logStream << "[CRASH DETECTED]\n\n";
 
-    string hexCode{};
-    DecToHex(code, hexCode);
+	string hexCode{};
+	DecToHex(code, hexCode);
 
 	string hexAddr{};
 	DecToHex((uintptr_t)info->ExceptionRecord->ExceptionAddress, hexAddr);
@@ -258,22 +258,22 @@ LONG WINAPI HandleCrash(EXCEPTION_POINTERS* info)
 	}
 
 	userStream << "!\n\n"
-        << "The application must close and cannot continue running.\n"
-        << "A log file has been created in the folder of this application.";
+		<< "The application must close and cannot continue running.\n"
+		<< "A log file has been created in the folder of this application.";
 
-    logStream << "\n========================================\n\n";
+	logStream << "\n========================================\n\n";
 
-    logStream << "System info:\n"
+	logStream << "System info:\n"
 		<< KalaWindowCore::GetCPUInfoString()
-        << "\n\n"
-        << KalaWindowCore::GetGPUInfoString()
-        << "\n\n"
-        << KalaWindowCore::GetRAMInfoString(true)
-        << "\n\n"
-        << KalaWindowCore::GetOSInfoString()
-        << "\n\n";
+		<< "\n\n"
+		<< KalaWindowCore::GetGPUInfoString()
+		<< "\n\n"
+		<< KalaWindowCore::GetRAMInfoString(true)
+		<< "\n\n"
+		<< KalaWindowCore::GetOSInfoString()
+		<< "\n\n";
 
-    logStream << "========================================\n\n";
+	logStream << "========================================\n\n";
 
 	AppendCallStackToStream(logStream, info->ContextRecord);
 

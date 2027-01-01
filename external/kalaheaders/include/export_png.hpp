@@ -45,18 +45,18 @@ namespace KalaHeaders::KalaExportPNG
 	//should not be set below 1 or above 32768
 	static constexpr size_t LZ77_CHAIN_DEPTH = 128;
 
-    enum class TexturePixelFormat
-    {
+	enum class TexturePixelFormat
+	{
 		//1 channel, 8-bit UNORM, color type 0
-        BASIC_R8,
+		BASIC_R8,
 		//2 channels, 8-bit UNORM, color type 4 
-        BASIC_R8G8,
+		BASIC_R8G8,
 		//4 channels, 8-bit UNORM, color type 6
-        BASIC_R8G8B8A8,
+		BASIC_R8G8B8A8,
 
 		//4 channels, 8-bit sRGB-encoded, color type 6
-        SRGB_R8G8B8A8
-    };
+		SRGB_R8G8B8A8
+	};
 
 	struct ExportPNGTextureData
 	{
@@ -1554,16 +1554,16 @@ namespace KalaHeaders::KalaExportPNG
 			return "Failed to export PNG to export path '" + exportPath.string() + "' because it already exists!";
 		}
 
-        auto fileStatus = status(absolute(exportPath).lexically_normal().parent_path());
-        auto filePerms = fileStatus.permissions();
+		auto fileStatus = status(absolute(exportPath).lexically_normal().parent_path());
+		auto filePerms = fileStatus.permissions();
 
-        bool canWrite = (filePerms & (
-            perms::owner_write
-            | perms::group_write
-            | perms::others_write))
-            != perms::none;
+		bool canWrite = (filePerms & (
+			perms::owner_write
+			| perms::group_write
+			| perms::others_write))
+			!= perms::none;
 
-        if (!canWrite) return "Failed to export PNG to export path '" + exportPath.string() + "' because of insufficient write permissions!";
+		if (!canWrite) return "Failed to export PNG to export path '" + exportPath.string() + "' because of insufficient write permissions!";
 
 
 		//

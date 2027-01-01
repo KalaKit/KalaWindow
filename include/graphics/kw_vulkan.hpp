@@ -18,78 +18,78 @@ using VkSurfaceKHR = VkSurfaceKHR_T*;
 
 namespace KalaWindow::Graphics
 {
-    using std::string;
-    using std::vector;
+	using std::string;
+	using std::vector;
 
-    using KalaWindow::Core::KalaWindowRegistry;
+	using KalaWindow::Core::KalaWindowRegistry;
 
-    enum class LIB_API VulkanVersion
-    {
-        V_1_0,
-        V_1_1,
-        V_1_2,
-        V_1_3,
-        V_1_4
-    };
-
-    class LIB_API VulkanContext
+	enum class LIB_API VulkanVersion
 	{
-    friend class ProcessWindow;
+		V_1_0,
+		V_1_1,
+		V_1_2,
+		V_1_3,
+		V_1_4
+	};
+
+	class LIB_API VulkanContext
+	{
+	friend class ProcessWindow;
 	friend struct KalaWindow::Core::KalaWindowRegistry<VulkanContext>;
 	public:
-        KNODISCARD
+		KNODISCARD
 		static KalaWindowRegistry<VulkanContext>& GetRegistry();
 
 		KNODISCARD
 		static bool IsVerboseLoggingEnabled();
-    	//Toggle verbose logging. If true and in Debug, then Vulkan will add its own debug messages to the console log messages.
+		//Toggle verbose logging. If true and in Debug, then Vulkan will add its own debug messages to the console log messages.
 		static void SetVerboseLoggingState(bool newState);
 
-        //Get currently assigned Vulkan version
-        KNODISCARD
+		//Get currently assigned Vulkan version
+		KNODISCARD
 		static VulkanVersion GetVulkanVersion();
-        //Assign a Vulkan version, defaults to 1.4,
-        //cannot be called after ProcessWindow has been initialized once or more
-        static void SetVulkanVersion(VulkanVersion newVersion);
+		//Assign a Vulkan version, defaults to 1.4,
+		//cannot be called after ProcessWindow has been initialized once or more
+		static void SetVulkanVersion(VulkanVersion newVersion);
 
-        //Get all user-provided and default Vulkan extensions
-        KNODISCARD
+		//Get all user-provided and default Vulkan extensions
+		KNODISCARD
 		static const vector<string>& GetExtensions();
-        //Add optional features via extensions list,
-        //cannot be called after ProcessWindow has been initialized once or more.
-        //Automatically added extensions required for core operation:
-        //- VK_KHR_surface
-        //- VK_KHR_win32_surface (on windows)
-        //- VK_KHR_xlib_surface (on linux)
-        //- VK_EXT_debug_utils (in debug mode)
-        static void AddExtensions(vector<string>&& extensions);
+		//Add optional features via extensions list,
+		//cannot be called after ProcessWindow has been initialized once or more.
+		//Automatically added extensions required for core operation:
+		//- VK_KHR_surface
+		//- VK_KHR_win32_surface (on windows)
+		//- VK_KHR_xlib_surface (on linux)
+		//- VK_EXT_debug_utils (in debug mode)
+		static void AddExtensions(vector<string>&& extensions);
 
-        KNODISCARD
+		KNODISCARD
 		static VkInstance GetInstance();
-        
+		
 		KNODISCARD
 		u32 GetID() const;
 		KNODISCARD
 		u32 GetWindowID() const;
 
-        KNODISCARD
+		KNODISCARD
 		VkSurfaceKHR GetSurface() const;
 	private:
-        ~VulkanContext();
+		~VulkanContext();
 
-        void Destroy();
+		void Destroy();
 
-        static void Initialize();
+		static void Initialize();
 		KNODISCARD
 		static bool IsInitialized();
 
-        //Initialize a per-window Vulkan context, creates a surface
+		//Initialize a per-window Vulkan context, creates a surface
 		KNODISCARD
 		static VulkanContext* InitializeInstance(u32 windowID);
 
 		u32 ID{};
 		u32 windowID{};
 
-        VkSurfaceKHR surface{};
-    };
+		VkSurfaceKHR surface{};
+	};
 }

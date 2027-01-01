@@ -138,9 +138,9 @@ namespace KalaWindow::Graphics
 	bool Window_Global::IsVerboseLoggingEnabled() { return isVerboseLoggingEnabled; }
 	void Window_Global::SetVerboseLoggingState(bool newState) { isVerboseLoggingEnabled = newState; }
 
-    const string& Window_Global::GetAppName() { return appName; }
-    void Window_Global::SetAppName(string_view newAppName)
-    {
+	const string& Window_Global::GetAppName() { return appName; }
+	void Window_Global::SetAppName(string_view newAppName)
+	{
 		bool outResult{};
 		string err = IsStringInRange(
 			newAppName, 
@@ -150,30 +150,30 @@ namespace KalaWindow::Graphics
 
 		if (!err.empty())
 		{
-            Log::Print(
-                "Failed to set app name! Reason: " + err,
-                "KW_WINDOW_GLOBAL",
-                LogType::LOG_WARNING);
+			Log::Print(
+				"Failed to set app name! Reason: " + err,
+				"KW_WINDOW_GLOBAL",
+				LogType::LOG_WARNING);
 
-            return;
+			return;
 		}
-        if (!outResult)
-        {
-            Log::Print(
-                "Failed to set app name because it was out of range!",
-                "KW_WINDOW_GLOBAL",
-                LogType::LOG_WARNING);
+		if (!outResult)
+		{
+			Log::Print(
+				"Failed to set app name because it was out of range!",
+				"KW_WINDOW_GLOBAL",
+				LogType::LOG_WARNING);
 
-            return;
-        }
+			return;
+		}
 
-        appName = newAppName;
+		appName = newAppName;
 
-        Log::Print(
-            "Set app name to '" + appName + "'.",
-            "KW_WINDOW_GLOBAL",
-            LogType::LOG_SUCCESS);
-    }
+		Log::Print(
+			"Set app name to '" + appName + "'.",
+			"KW_WINDOW_GLOBAL",
+			LogType::LOG_SUCCESS);
+	}
 
 	void Window_Global::Initialize()
 	{
@@ -433,13 +433,13 @@ namespace KalaWindow::Graphics
 		string finalTitle = title.empty() ? "NO TITLE" : string(title);
 		string finalMessage = message.empty() ? "NO MESSAGE" : string(message);
 
-        if (isVerboseLoggingEnabled)
-        {
-            Log::Print(
-                "Created popup '" + finalTitle + "' with type '" + typeStr + "' and action '" + actionStr + "'.",
-                "KW_WINDOW_GLOBAL",
-                LogType::LOG_VERBOSE);
-        }
+		if (isVerboseLoggingEnabled)
+		{
+			Log::Print(
+				"Created popup '" + finalTitle + "' with type '" + typeStr + "' and action '" + actionStr + "'.",
+				"KW_WINDOW_GLOBAL",
+				LogType::LOG_VERBOSE);
+		}
 
 		int result = MessageBoxW(
 			nullptr,
@@ -459,24 +459,24 @@ namespace KalaWindow::Graphics
 	}
 
 	vector<path> Window_Global::GetFiles(
-        FileType type,
-        vector<string>&& customTypes,
+		FileType type,
+		vector<string>&& customTypes,
 		path&& requiredRoot,
-        bool multiple)
+		bool multiple)
 	{
-        auto clear_all_inputs = []() -> void
-            {
-                for (Input* i : Input::GetRegistry().GetAllContent())
-                {
-                    if (!i)
-                    {
-                        KalaWindowCore::ForceClose(
-                            "KalaWindow global window error",
-                            "Failed to get files because an input was invalid!");
-                    }
-                    i->ClearInputEvents(true);
-                }
-            };
+		auto clear_all_inputs = []() -> void
+			{
+				for (Input* i : Input::GetRegistry().GetAllContent())
+				{
+					if (!i)
+					{
+						KalaWindowCore::ForceClose(
+							"KalaWindow global window error",
+							"Failed to get files because an input was invalid!");
+					}
+					i->ClearInputEvents(true);
+				}
+			};
 
 		HRESULT hr = CoInitializeEx(
 			nullptr,
@@ -605,26 +605,26 @@ namespace KalaWindow::Graphics
 		}
 		case FileType::CUSTOM:
 		{
-            if (customTypes.empty())
-            {
-                Log::Print(
-                    "Failed to get files because FILE_CUSTOM was selected but no types were passed!",
-                    "KW_WINDOW_GLOBAL",
-                    LogType::LOG_WARNING);
+			if (customTypes.empty())
+			{
+				Log::Print(
+					"Failed to get files because FILE_CUSTOM was selected but no types were passed!",
+					"KW_WINDOW_GLOBAL",
+					LogType::LOG_WARNING);
 
 				clear_all_inputs();
 				UnInit();
-                return {};
-            }
+				return {};
+			}
 
 			string targetTypes{};
-            for (const auto& t : customTypes)
-            {
-                if (t.starts_with("."))        targetTypes += "*" + t + ";";  //add missing * in front of .extension
-                else if (!t.starts_with("*.")) targetTypes += "*." + t + ";"; //add missing *. in front of extension
-                else                           targetTypes += t + ";";        //do nothing if its already *.extension
-            }
-            targetTypes.pop_back();
+			for (const auto& t : customTypes)
+			{
+				if (t.starts_with("."))        targetTypes += "*" + t + ";";  //add missing * in front of .extension
+				else if (!t.starts_with("*.")) targetTypes += "*." + t + ";"; //add missing *. in front of extension
+				else                           targetTypes += t + ";";        //do nothing if its already *.extension
+			}
+			targetTypes.pop_back();
 
 			wstring wTargetTypes = ToWide(targetTypes);
 
@@ -762,49 +762,49 @@ namespace KalaWindow::Graphics
 		clear_all_inputs();
 		UnInit();
 
-        vector<path> result{};
-        result.reserve(stringResult.size());
-        for (auto& s : stringResult)
-        {
-            if (!requiredRoot.empty())
-            {
-                error_code ec;
-                auto rel = relative(s, requiredRoot, ec);
-                if (ec 
-                    || rel.empty()
-                    || rel.native().starts_with(L".."))
-                {
-                    Log::Print(
-                        "Discarded file or directory '" + s 
-                        + "' because it was not within the required root!",
-                        "KW_WINDOW_GLOBAL",
-                        LogType::LOG_WARNING);
+		vector<path> result{};
+		result.reserve(stringResult.size());
+		for (auto& s : stringResult)
+		{
+			if (!requiredRoot.empty())
+			{
+				error_code ec;
+				auto rel = relative(s, requiredRoot, ec);
+				if (ec 
+					|| rel.empty()
+					|| rel.native().starts_with(L".."))
+				{
+					Log::Print(
+						"Discarded file or directory '" + s 
+						+ "' because it was not within the required root!",
+						"KW_WINDOW_GLOBAL",
+						LogType::LOG_WARNING);
 
-                    continue;
-                }
-            }
+					continue;
+				}
+			}
 
-            result.emplace_back(std::move(s));
-        }
+			result.emplace_back(std::move(s));
+		}
 
-        if (isVerboseLoggingEnabled)
-        {
-            string resultStr{};
+		if (isVerboseLoggingEnabled)
+		{
+			string resultStr{};
 
-            for (const path& f : result)
-            {
-                resultStr += f.string() + ", ";
-            }
-            resultStr.pop_back();
-            resultStr.pop_back();
+			for (const path& f : result)
+			{
+				resultStr += f.string() + ", ";
+			}
+			resultStr.pop_back();
+			resultStr.pop_back();
 
-            Log::Print(
-                "Retrieved files from getfiles: " + resultStr,
-                "KW_WINDOW_GLOBAL",
-                LogType::LOG_VERBOSE);
-        }
+			Log::Print(
+				"Retrieved files from getfiles: " + resultStr,
+				"KW_WINDOW_GLOBAL",
+				LogType::LOG_VERBOSE);
+		}
 
-        return result;
+		return result;
 	}
 
 	void Window_Global::CreateNotification(

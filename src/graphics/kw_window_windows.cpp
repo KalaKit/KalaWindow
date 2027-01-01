@@ -59,12 +59,12 @@ using std::vector;
 using std::wstring;
 
 static void ForceClose(
-    string_view action,
-    string_view reason)
+	string_view action,
+	string_view reason)
 {
-    KalaWindowCore::ForceClose(
-        "KalaWindow window error",
-        "Failed to " + string(action) + " because " + string(reason) + "!");
+	KalaWindowCore::ForceClose(
+		"KalaWindow window error",
+		"Failed to " + string(action) + " because " + string(reason) + "!");
 }
 
 static wstring ToWide(string_view str);
@@ -109,7 +109,7 @@ namespace KalaWindow::Graphics
 		}
 
 		if (!Window_Global::IsInitialized()) Window_Global::Initialize();
-        if (!VulkanContext::IsInitialized()) VulkanContext::Initialize();
+		if (!VulkanContext::IsInitialized()) VulkanContext::Initialize();
 
 		size = kclamp(size, MIN_WINDOW_SIZE, MAX_WINDOW_SIZE);
 
@@ -117,7 +117,7 @@ namespace KalaWindow::Graphics
 		KalaWindowCore::SetGlobalID(newID);
 
 		ProcessWindow* windowPtr{};
-        err = registry.AddContent(newID, windowPtr);
+		err = registry.AddContent(newID, windowPtr);
 		if (!err.empty())
 		{
 			KalaWindowCore::ForceClose(
@@ -212,7 +212,7 @@ namespace KalaWindow::Graphics
 			{
 				ForceClose(
 					"create child window '" + string(title) + "'",
-                    "parent window was invalid!");
+					"parent window was invalid!");
 			}
 
 			HWND parentWindowRef = ToVar<HWND>(parentWindow->GetWindowData().window);
@@ -222,7 +222,7 @@ namespace KalaWindow::Graphics
 			{
 				ForceClose(
 					"create child window '" + string(title) + "'",
-                    "parent window '" + to_string(parentWindow->GetID()) + "' handle is invalid!");
+					"parent window '" + to_string(parentWindow->GetID()) + "' handle is invalid!");
 			}
 
 			parentWindow->childIDs.push_back(newID);
@@ -231,13 +231,13 @@ namespace KalaWindow::Graphics
 
 		windowPtr->BringToFocus();
 
-        if (!Input::Initialize(windowPtr->ID))
+		if (!Input::Initialize(windowPtr->ID))
 		{
 			KalaWindowCore::ForceClose(
 				"KalaWindow window error",
 				"Failed to initialize window because input initialization failed!");
 		}
-        if (!VulkanContext::InitializeInstance(windowPtr->ID))
+		if (!VulkanContext::InitializeInstance(windowPtr->ID))
 		{
 			KalaWindowCore::ForceClose(
 				"KalaWindow window error",
@@ -258,23 +258,23 @@ namespace KalaWindow::Graphics
 		return windowPtr;
 	}
 
-    void ProcessWindow::Update(
-        const function<void()>& earlyGlobalUpdate,
-        const function<void()>& globalUpdate,
-        const function<void()>& lateGlobalUpdate)
+	void ProcessWindow::Update(
+		const function<void()>& earlyGlobalUpdate,
+		const function<void()>& globalUpdate,
+		const function<void()>& lateGlobalUpdate)
 	{
 		if (earlyGlobalUpdate) earlyGlobalUpdate();
 
 		MessageLoop::ClearKeys();
 
-        for (ProcessWindow* pw : registry.GetAllContent())
-        {
-            if (!pw)
-            {
-                KalaWindowCore::ForceClose(
-                    "KalaWindow window error",
-                    "Failed to update a window during early global update because it was invalid!");
-            }
+		for (ProcessWindow* pw : registry.GetAllContent())
+		{
+			if (!pw)
+			{
+				KalaWindowCore::ForceClose(
+					"KalaWindow window error",
+					"Failed to update a window during early global update because it was invalid!");
+			}
 
 			if (pw->earlyUpdateCallback) pw->earlyUpdateCallback();
 
@@ -308,36 +308,36 @@ namespace KalaWindow::Graphics
 			}
 
 			pw->UpdateIdleState();
-        }
+		}
 
-        if (globalUpdate) globalUpdate();
+		if (globalUpdate) globalUpdate();
 
-        for (ProcessWindow* pw : registry.GetAllContent())
-        {
-            //ensure each window is still valid after user callback
-            if (!pw)
-            {
-                KalaWindowCore::ForceClose(
-                    "KalaWindow window error",
-                    "Failed to update a window during global update because it was invalid!");
-            }
+		for (ProcessWindow* pw : registry.GetAllContent())
+		{
+			//ensure each window is still valid after user callback
+			if (!pw)
+			{
+				KalaWindowCore::ForceClose(
+					"KalaWindow window error",
+					"Failed to update a window during global update because it was invalid!");
+			}
 
-            u32 inputID = pw->GetInputID();
-            Input* input{};
+			u32 inputID = pw->GetInputID();
+			Input* input{};
 			string err = Input::GetRegistry().GetContent(inputID, input);
-            if (!err.empty())
-            {
-                KalaWindowCore::ForceClose(
-                    "KalaWindow window error",
-                    "Failed to update input '" + to_string(inputID) 
-                    + "' under window '" + to_string(pw->GetID()) 
-                    + "' during window global update! Reason: " + err);
-            }
+			if (!err.empty())
+			{
+				KalaWindowCore::ForceClose(
+					"KalaWindow window error",
+					"Failed to update input '" + to_string(inputID) 
+					+ "' under window '" + to_string(pw->GetID()) 
+					+ "' during window global update! Reason: " + err);
+			}
 
-            input->EndFrameUpdate();
+			input->EndFrameUpdate();
 
 			if (pw->lateUpdateCallback) pw->lateUpdateCallback();
-        }
+		}
 
 		if (lateGlobalUpdate) lateGlobalUpdate();
 	}
@@ -346,9 +346,9 @@ namespace KalaWindow::Graphics
 	u32 ProcessWindow::GetInputID() const { return inputID; }
 	u32 ProcessWindow::GetGraphicsContextID() const { return graphicsContextID; }
 
-    void ProcessWindow::SetDraggedFilesCallback(function<void(const vector<path>&, vec2)>&& newValue)
-    {
-        if (!newValue)
+	void ProcessWindow::SetDraggedFilesCallback(function<void(const vector<path>&, vec2)>&& newValue)
+	{
+		if (!newValue)
 		{
 			Log::Print(
 				"Failed to assign window '" + to_string(ID) + "' dragged files callback because it was empty!",
@@ -359,7 +359,7 @@ namespace KalaWindow::Graphics
 		}
 
 		draggedFilesCallback = std::move(newValue);
-    }
+	}
 	const vector<path>& ProcessWindow::GetLastDraggedFiles() const { return lastDraggedFiles; };
 	void ProcessWindow::ClearLastDraggedFiles() { lastDraggedFiles.clear(); };
 
@@ -370,7 +370,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' title",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		int length = GetWindowTextLengthW(window);
@@ -399,7 +399,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' title",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		bool outResult{};
@@ -422,7 +422,7 @@ namespace KalaWindow::Graphics
 		{
 			Log::Print(
 				"Failed to set window '" + to_string(ID) + "' title "
-                "because the new title length was out of range!",
+				"because the new title length was out of range!",
 				"KW_WINDOW",
 				LogType::LOG_WARNING);
 
@@ -451,11 +451,11 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"bring window '" + to_string(ID) + "' to focus",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
-        //skip if already focused
-        if (IsFocused()) return;
+		//skip if already focused
+		if (IsFocused()) return;
 
 		WindowState state = GetWindowState();
 		if (IsMinimized()
@@ -517,7 +517,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"get" + to_string(ID) + "' size",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		RECT rect{};
@@ -536,19 +536,19 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' size",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		vec2 oldSize = GetSize();
 		if (isnear(oldSize, newSize))
-        {
+		{
 			Log::Print(
 				"Failed to set window '" + to_string(ID) + "' size because it is already the same!",
 				"KW_WINDOW",
 				LogType::LOG_WARNING);
 
-            return;
-        }
+			return;
+		}
 
 		newSize = kclamp(newSize, minSize, maxSize);
 
@@ -596,7 +596,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' outer size",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		RECT rect{};
@@ -615,19 +615,19 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' outer size",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		vec2 oldSize = GetOuterSize();
 		if (isnear(oldSize, newSize))
-        {
+		{
 			Log::Print(
 				"Failed to set window '" + to_string(ID) + "' outer size because it is already the same!",
 				"KW_WINDOW",
 				LogType::LOG_WARNING);
 
-            return;
-        }
+			return;
+		}
 
 		newSize = kclamp(newSize, minSize, maxSize);
 
@@ -653,22 +653,22 @@ namespace KalaWindow::Graphics
 	}
 
 	vec2 ProcessWindow::GetMaxSize() const { return maxSize; }
-    void ProcessWindow::SetMaxSize(vec2 newSize)
-    { 
-        if (isnear(maxSize, newSize))
-        {
+	void ProcessWindow::SetMaxSize(vec2 newSize)
+	{ 
+		if (isnear(maxSize, newSize))
+		{
 			Log::Print(
 				"Failed to set window '" + to_string(ID) + "' max size because it is already the same!",
 				"KW_WINDOW",
 				LogType::LOG_WARNING);
 
-            return;
-        }
+			return;
+		}
 
 		newSize = kclamp(newSize, minSize, MAX_WINDOW_SIZE);
 		
 		maxSize = newSize;
-        if (GetSize() > newSize) SetSize(newSize);
+		if (GetSize() > newSize) SetSize(newSize);
 
 		string val = to_string(newSize.x) + "x" + to_string(newSize.y);
 
@@ -679,25 +679,25 @@ namespace KalaWindow::Graphics
 				"KW_WINDOW",
 				LogType::LOG_VERBOSE);
 		}
-    }
+	}
 
 	vec2 ProcessWindow::GetMinSize() const { return minSize; }
 	void ProcessWindow::SetMinSize(vec2 newSize)
-    { 
+	{ 
 		if (isnear(minSize, newSize))
-        {
+		{
 			Log::Print(
 				"Failed to set window '" + to_string(ID) + "' min size because it is already the same!",
 				"KW_WINDOW",
 				LogType::LOG_WARNING);
 
-            return;
-        }
+			return;
+		}
 
 		newSize = kclamp(newSize, MIN_WINDOW_SIZE, maxSize);
 
 		minSize = newSize;
-        if (GetSize() < minSize) SetSize(minSize);
+		if (GetSize() < minSize) SetSize(minSize);
 
 		string val = to_string(newSize.x) + "x" + to_string(newSize.y);
 
@@ -708,7 +708,7 @@ namespace KalaWindow::Graphics
 				"KW_WINDOW",
 				LogType::LOG_VERBOSE);
 		}
-    }
+	}
 
 	vec2 ProcessWindow::GetPosition()
 	{
@@ -717,7 +717,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' position",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		RECT rect{};
@@ -739,7 +739,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' position",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		SetWindowPos(
@@ -770,7 +770,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' always on top state",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		LONG exStyle = GetWindowLong(
@@ -786,7 +786,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' always on top state",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		SetWindowPos(
@@ -817,7 +817,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' resizable state",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		LONG style = GetWindowLong(
@@ -835,7 +835,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' resizable state",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		LONG style = GetWindowLong(window, GWL_STYLE);
@@ -891,7 +891,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' foreground state",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		return GetForegroundWindow() == window;
@@ -903,7 +903,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' focused state",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		return GetFocus() == window;
@@ -915,7 +915,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' fullscreen state",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		vec2 pos = GetPosition();
@@ -968,7 +968,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' minimized state",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		//IsIconic returns TRUE if the window is minimized
@@ -981,7 +981,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' visible state",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		return IsWindowVisible(window);
@@ -994,7 +994,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' mode",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		auto IsExclusive = []() -> bool
@@ -1037,7 +1037,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' mode",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		string windowModeVal{};
@@ -1199,7 +1199,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"get window '" + to_string(ID) + "' state",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		WINDOWPLACEMENT placement{};
@@ -1233,7 +1233,7 @@ namespace KalaWindow::Graphics
 		{
 			ForceClose(
 				"set window '" + to_string(ID) + "' state",
-                "the window handle was invalid!");
+				"the window handle was invalid!");
 		}
 
 		string windowStateVal{};
@@ -1284,8 +1284,8 @@ namespace KalaWindow::Graphics
 
 	const WindowData& ProcessWindow::GetWindowData() const { return windowData; }
 
-    void ProcessWindow::SetEarlyUpdateCallback(function<void()>&& newValue)
-    {
+	void ProcessWindow::SetEarlyUpdateCallback(function<void()>&& newValue)
+	{
 		if (!newValue)
 		{
 			Log::Print(
@@ -1295,9 +1295,9 @@ namespace KalaWindow::Graphics
 		}
 
 		earlyUpdateCallback = std::move(newValue);
-    }
-    void ProcessWindow::SetUpdateCallback(function<void()>&& newValue)
-    {
+	}
+	void ProcessWindow::SetUpdateCallback(function<void()>&& newValue)
+	{
 		if (!newValue)
 		{
 			Log::Print(
@@ -1307,9 +1307,9 @@ namespace KalaWindow::Graphics
 		}
 
 		updateCallback = std::move(newValue);
-    }
-    void ProcessWindow::SetLateUpdateCallback(function<void()>&& newValue)
-    {
+	}
+	void ProcessWindow::SetLateUpdateCallback(function<void()>&& newValue)
+	{
 		if (!newValue)
 		{
 			Log::Print(
@@ -1319,7 +1319,7 @@ namespace KalaWindow::Graphics
 		}
 
 		lateUpdateCallback = std::move(newValue);
-    }
+	}
 
 	void ProcessWindow::SetResizeCallback(function<void(bool)>&& newValue)
 	{
@@ -1334,8 +1334,8 @@ namespace KalaWindow::Graphics
 		resizeCallback = std::move(newValue);
 	}
 
-    void ProcessWindow::SetCanCloseCallback(function<bool()> newValue)
-    {
+	void ProcessWindow::SetCanCloseCallback(function<bool()> newValue)
+	{
 		if (!newValue)
 		{
 			Log::Print(
@@ -1345,7 +1345,7 @@ namespace KalaWindow::Graphics
 		}
 
 		canCloseCallback = std::move(newValue);
-    }
+	}
 
 	void ProcessWindow::SetShutdownCallback(function<void()>&& newValue)
 	{
@@ -1360,34 +1360,34 @@ namespace KalaWindow::Graphics
 		shutdownCallback = std::move(newValue);
 	}
 
-    void ProcessWindow::UpdateIdleState()
-    {
-        isIdle =
-            !IsForegroundWindow()
-            || IsMinimized()
-            || !IsVisible();
-    }
+	void ProcessWindow::UpdateIdleState()
+	{
+		isIdle =
+			!IsForegroundWindow()
+			|| IsMinimized()
+			|| !IsVisible();
+	}
 
 	void ProcessWindow::Destroy()
 	{
-        if (canCloseCallback
-            && !canCloseCallback())
-        {
+		if (canCloseCallback
+			&& !canCloseCallback())
+		{
 			Log::Print(
 				"Skipping window '" + to_string(ID) + "' shutdown because shutdown was denied!",
 				"KW_WINDOW",
 				LogType::LOG_WARNING);
 
-            return;
-        }
+			return;
+		}
 
 		if (registry.GetAllContent().size() == 1)
 		{
 			Log::Print(
-                "\n======================================================================"
-                "\nSHUTTING DOWN"
-                "\n======================================================================\n",
-                true);
+				"\n======================================================================"
+				"\nSHUTTING DOWN"
+				"\n======================================================================\n",
+				true);
 
 			Log::Print(
 				"Shutting down because the last process window is being destroyed.",
@@ -1445,7 +1445,7 @@ namespace KalaWindow::Graphics
 			if (it != pw->childIDs.end()) pw->childIDs.erase(it);
 		}
 
-        string err = VulkanContext::GetRegistry().DestroyContent(graphicsContextID);
+		string err = VulkanContext::GetRegistry().DestroyContent(graphicsContextID);
 		if (!err.empty())
 		{
 			KalaWindowCore::ForceClose(
@@ -1506,10 +1506,10 @@ namespace KalaWindow::Graphics
 		if (registry.GetAllContent().empty())
 		{
 			Log::Print(
-                "\n======================================================================"
-                "\nFINISHED SHUTDOWN"
-                "\n======================================================================\n",
-                true);
+				"\n======================================================================"
+				"\nFINISHED SHUTDOWN"
+				"\n======================================================================\n",
+				true);
 
 			exit(0);
 		}
